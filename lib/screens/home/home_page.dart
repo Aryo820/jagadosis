@@ -3,24 +3,25 @@ import 'package:aplikasi/models/history_model.dart';
 import 'package:aplikasi/models/medicine_model.dart';
 import 'package:aplikasi/repositories/history_repository.dart';
 import 'package:aplikasi/repositories/medicine_repository.dart';
-import 'package:aplikasi/services/alarm_service.dart';
 import 'package:aplikasi/services/auth_service.dart';
 import 'package:aplikasi/services/medicine_events.dart';
+import 'package:aplikasi/services/notification_service.dart';
 import 'package:aplikasi/utils/app_colors.dart';
 import 'package:aplikasi/utils/email_verification_guard.dart';
+import 'package:aplikasi/utils/streak_calculator.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Satu jadwal dosis: satu obat pada salah satu jam terjadwalnya.
-/// Obat yang diminum dua kali sehari menghasilkan dua [_DoseSlot], masing-masing
+/// Obat yang diminum dua kali sehari menghasilkan dua [HomeDoseSlot], masing-masing
 /// dengan status sendiri sehingga bisa ditandai diminum/terlewat secara terpisah.
-class _DoseSlot {
+class HomeDoseSlot {
   final MedicineModel medicine;
   final int timeIndex;
   final String time; // format jam "HH:mm"
   final String status;
 
-  _DoseSlot({
+  const HomeDoseSlot({
     required this.medicine,
     required this.timeIndex,
     required this.time,
@@ -37,6 +38,88 @@ class _DoseSlot {
     if (hour == null || minute == null) return null;
     return hour * 60 + minute;
   }
+}
+
+/// Ringkasan jadwal hari ini yang sudah menyaring obat aktif berdasarkan durasi
+/// dan jadwal fleksibel, beserta daftar obat aktif yang stoknya menipis/habis.
+class HomeScheduleSummary {
+  final int activeTodayCount;
+  final int totalSlotsToday;
+  final int adherencePercent;
+  final HomeDoseSlot? nextPendingSlot;
+  final List<MedicineModel> lowStockMedicines;
+
+  const HomeScheduleSummary({
+    required this.activeTodayCount,
+    required this.totalSlotsToday,
+    required this.adherencePercent,
+    required this.nextPendingSlot,
+    required this.lowStockMedicines,
+  });
+}
+
+/// Menentukan apakah obat [med] perlu di-backfill riwayat `missed`-nya saat
+/// pergantian hari untuk tanggal [backfillDate]. Hari libur jadwal fleksibel
+/// atau tanggal di luar rentang durasi pengobatan dilewati.
+bool shouldBackfillMissedOnDate(MedicineModel med, DateTime backfillDate) {
+  return med.isActiveOn(backfillDate);
+}
+
+/// Menghitung ringkasan jadwal aktif hari ini, persentase kepatuhan, slot
+/// pending terdekat, serta daftar obat aktif yang stoknya menipis/habis.
+HomeScheduleSummary computeHomeScheduleSummary(
+  List<MedicineModel> medicines, {
+  DateTime? now,
+}) {
+  final ref = now ?? DateTime.now();
+  final today = MedicineModel.dateOnly(ref);
+  final activeToday = medicines.where((m) => m.isActiveOn(today)).toList();
+
+  final slots = <HomeDoseSlot>[];
+  for (final med in activeToday) {
+    final times = med.scheduleTimes;
+    final statuses = med.slotStatuses;
+    for (int i = 0; i < times.length; i++) {
+      slots.add(
+        HomeDoseSlot(
+          medicine: med,
+          timeIndex: i,
+          time: times[i],
+          status: i < statuses.length ? statuses[i] : 'pending',
+        ),
+      );
+    }
+  }
+
+  int takenCount = 0;
+  HomeDoseSlot? nextPending;
+  for (final slot in slots) {
+    if (slot.status == 'taken') {
+      takenCount++;
+    } else if (slot.status == 'pending') {
+      if (nextPending == null ||
+          (slot.minutesOfDay ?? 0) < (nextPending.minutesOfDay ?? 0)) {
+        nextPending = slot;
+      }
+    }
+  }
+
+  final totalCount = slots.length;
+  final adherence = totalCount == 0
+      ? 0
+      : ((takenCount / totalCount) * 100).round();
+
+  final lowStock = medicines
+      .where((m) => !m.isExpired(today) && m.isLowStock)
+      .toList();
+
+  return HomeScheduleSummary(
+    activeTodayCount: activeToday.length,
+    totalSlotsToday: totalCount,
+    adherencePercent: adherence,
+    nextPendingSlot: nextPending,
+    lowStockMedicines: lowStock,
+  );
 }
 
 class HomePage extends StatefulWidget {
@@ -61,9 +144,12 @@ class _HomePageState extends State<HomePage> {
   final AuthService _authService = AuthService();
 
   List<MedicineModel> _medicines = [];
+  List<MedicineModel> _lowStockMedicines = [];
   bool _isLoading = true;
-  _DoseSlot? _nextPendingSlot;
+  int _activeTodayCount = 0;
+  HomeDoseSlot? _nextPendingSlot;
   int _adherencePercent = 0;
+  StreakStats _streakStats = StreakStats.empty;
   bool _emailVerified = true;
 
   @override
@@ -113,32 +199,15 @@ class _HomePageState extends State<HomePage> {
     return slotToday.isBefore(now) && !slotToday.isBefore(createdAt);
   }
 
-  /// Memecah daftar obat menjadi slot-slot dosis individual (satu per jam terjadwal).
-  List<_DoseSlot> _buildSlots(List<MedicineModel> medicines) {
-    final slots = <_DoseSlot>[];
-    for (final med in medicines) {
-      final times = med.scheduleTimes;
-      final statuses = med.slotStatuses;
-      for (int i = 0; i < times.length; i++) {
-        slots.add(
-          _DoseSlot(
-            medicine: med,
-            timeIndex: i,
-            time: times[i],
-            status: i < statuses.length ? statuses[i] : 'pending',
-          ),
-        );
-      }
-    }
-    return slots;
-  }
-
-  /// Memeriksa setiap slot dosis yang masih 'pending' dan menandainya 'missed'
-  /// bila jam jadwalnya sudah lewat. Tiap obat diperbarui sekali (status slot
-  /// lainnya tetap dipertahankan) dan satu entri riwayat ditambahkan per slot
-  /// yang terlewat.
+  /// Memeriksa setiap slot dosis yang masih 'pending' pada obat yang aktif hari
+  /// ini dan menandainya 'missed' bila jam jadwalnya sudah lewat. Obat yang
+  /// sedang hari libur (jadwal fleksibel), belum mulai, atau sudah selesai
+  /// dilewati supaya tidak menghasilkan catatan terlewat palsu.
   Future<void> _checkAndMarkMissed(List<MedicineModel> medicines) async {
+    final today = MedicineModel.dateOnly(DateTime.now());
     for (final med in medicines) {
+      if (!med.isActiveOn(today)) continue;
+
       final statuses = med.slotStatuses;
       final times = med.scheduleTimes;
       bool changed = false;
@@ -201,7 +270,8 @@ class _HomePageState extends State<HomePage> {
           todayDate != null &&
           statusDate.isBefore(todayDate) &&
           med.statusDate !=
-              MedicineModel.dateKey(DateTime.fromMillisecondsSinceEpoch(0));
+              MedicineModel.dateKey(DateTime.fromMillisecondsSinceEpoch(0)) &&
+          shouldBackfillMissedOnDate(med, statusDate);
       final times = med.scheduleTimes;
       final statuses = med.slotStatuses;
 
@@ -248,9 +318,8 @@ class _HomePageState extends State<HomePage> {
     return updatedMedicines;
   }
 
-  /// Memperbarui daftar obat, menghitung persentase kepatuhan, dan menentukan
-  /// slot dosis berikutnya yang masih pending (jam terjadwal terdekat yang belum
-  /// dikerjakan).
+  /// Memperbarui daftar obat, menghitung persentase kepatuhan hari ini (hanya
+  /// dari obat aktif), streak kepatuhan, dan slot dosis pending terdekat.
   Future<void> _loadData() async {
     setState(() {
       _isLoading = true;
@@ -264,56 +333,45 @@ class _HomePageState extends State<HomePage> {
 
       // Ambil ulang data setelah kemungkinan ada perubahan status
       final list = await _medicineRepo.getAllMedicines();
+      final summary = computeHomeScheduleSummary(list);
 
-      // Uraikan menjadi slot dosis individual supaya tiap jam terjadwal terpantau.
-      final slots = _buildSlots(list);
+      // Hitung streak dari riwayat 90 hari terakhir (best-effort agar kegagalan
+      // query riwayat tidak memblokir tampilan jadwal utama).
+      StreakStats streak = _streakStats;
+      try {
+        final recentHistories = await _historyRepo.getHistoriesSince(
+          DateTime.now().subtract(const Duration(days: 90)),
+        );
+        streak = StreakCalculator.calculate(
+          histories: recentHistories,
+          medicines: list,
+        );
+      } catch (_) {}
 
-      int takenCount = 0;
-      _DoseSlot? nextPending;
-
-      for (final slot in slots) {
-        if (slot.status == 'taken') {
-          takenCount++;
-        } else if (slot.status == 'pending') {
-          // Pilih slot pending paling awal berdasarkan jam dalam sehari.
-          if (nextPending == null ||
-              (slot.minutesOfDay ?? 0) < (nextPending.minutesOfDay ?? 0)) {
-            nextPending = slot;
-          }
-        }
-      }
-
-      // Kepatuhan adalah persentase dari *seluruh* dosis terjadwal hari ini yang
-      // sudah diminum. Dosis yang belum ditandai diminum — baik masih pending
-      // maupun sudah terlewat — tetap dihitung sebagai pembagi, jadi angkanya
-      // mulai dari 0% saat obat ditambahkan dan baru naik setelah user menekan
-      // "sudah diminum". Kalau tidak ada dosis terjadwal sama sekali, nilainya 0%.
-      final int totalCount = slots.length;
-
+      if (!mounted) return;
       setState(() {
         _medicines = list;
-        _nextPendingSlot = nextPending;
-        _adherencePercent = totalCount == 0
-            ? 0
-            : ((takenCount / totalCount) * 100).round();
+        _activeTodayCount = summary.activeTodayCount;
+        _nextPendingSlot = summary.nextPendingSlot;
+        _adherencePercent = summary.adherencePercent;
+        _lowStockMedicines = summary.lowStockMedicines;
+        _streakStats = streak;
         _isLoading = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _isLoading = false;
       });
     }
   }
 
-  /// Menandai satu slot dosis sebagai diminum, mencatatnya ke riwayat konsumsi,
-  /// lalu memuat ulang tampilan. Jam terjadwal lain dari obat yang sama tidak
-  /// diubah.
-  Future<void> _markSlotAsTaken(_DoseSlot slot) async {
-    // 1. Perbarui status slot ini saja, status slot lainnya tetap dipertahankan.
-    final updatedMed = slot.medicine.copyWithSlotStatus(
-      slot.timeIndex,
-      'taken',
-    );
+  /// Menandai satu slot dosis sebagai diminum, mengurangi stok bila dilacak,
+  /// mencatat ke riwayat, memicu peringatan stok menipis jika perlu, lalu
+  /// memuat ulang tampilan.
+  Future<void> _markSlotAsTaken(HomeDoseSlot slot) async {
+    // 1. Perbarui status slot ini + kurangi stok (idempoten).
+    final updatedMed = slot.medicine.copyWithSlotTaken(slot.timeIndex);
     await _medicineRepo.updateMedicine(updatedMed);
 
     // 2. Tambahkan catatan ke tabel riwayat.
@@ -326,20 +384,26 @@ class _HomePageState extends State<HomePage> {
     );
     await _historyRepo.addHistory(history);
 
-    // 3. Pasang ulang alarm obat ini dengan status terbaru. Tanpa ini, dosis
-    // yang dikonfirmasi lebih awal (mis. jam 07:50 untuk jadwal 08:00) tetap
-    // membunyikan alarm pada jam 08:00 — AlarmService melewatkan slot non-
-    // pending hari ini dan langsung memasang untuk besok.
-    await AlarmService().scheduleForMedicine(updatedMed);
+    // 3. Pasang ulang alarm & pra-pengingat serta cek peringatan stok menipis.
+    await NotificationService().scheduleForMedicine(updatedMed);
+    await NotificationService().notifyLowStockIfNeeded(updatedMed);
 
     // 4. Muat ulang tampilan
     await _loadData();
 
     if (!mounted) return;
+    final String stockSuffix;
+    if (updatedMed.tracksStock && updatedMed.isOutOfStock) {
+      stockSuffix = ' • Stok habis!';
+    } else if (updatedMed.tracksStock && updatedMed.isLowStock) {
+      stockSuffix = ' • Sisa stok ${updatedMed.stock}';
+    } else {
+      stockSuffix = '';
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          '${slot.medicine.medicineName} (${slot.time}) berhasil diminum!',
+          '${slot.medicine.medicineName} (${slot.time}) berhasil diminum!$stockSuffix',
         ),
         backgroundColor: AppColors.wellnessGreen,
         duration: const Duration(seconds: 2),
@@ -464,7 +528,9 @@ class _HomePageState extends State<HomePage> {
                           ),
                           const SizedBox(height: 2.0),
                           Text(
-                            _adherencePercent == 100
+                            _activeTodayCount == 0 && _medicines.isNotEmpty
+                                ? 'Tidak ada jadwal obat untuk hari ini.'
+                                : _adherencePercent == 100
                                 ? 'Kepatuhan Anda sempurna hari ini!'
                                 : 'Bagus, mari minum obat tepat waktu!',
                             style: GoogleFonts.inter(
@@ -511,6 +577,15 @@ class _HomePageState extends State<HomePage> {
                   ],
                 ),
               ),
+              const SizedBox(height: 12.0),
+
+              // Strip Streak Kepatuhan (ketuk untuk melihat pencapaian di Riwayat)
+              _buildStreakBanner(),
+
+              if (_lowStockMedicines.isNotEmpty) ...[
+                const SizedBox(height: 12.0),
+                _buildLowStockBanner(),
+              ],
               const SizedBox(height: 24.0),
 
               // Kartu jadwal hari ini (pengingat berikutnya)
@@ -540,6 +615,8 @@ class _HomePageState extends State<HomePage> {
                 )
               else if (_medicines.isEmpty)
                 _buildNoMedicinesCard()
+              else if (_activeTodayCount == 0)
+                _buildRestDayCard()
               else if (_nextPendingSlot == null)
                 _buildAllTakenCard()
               else
@@ -720,6 +797,194 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  /// Strip ringkas streak kepatuhan di Beranda; mengetuknya membawa user ke tab
+  /// Riwayat untuk melihat lencana pencapaian lengkap.
+  Widget _buildStreakBanner() {
+    const flameColor = Color(0xFFE65100);
+    final streak = _streakStats.currentStreak;
+    final longest = _streakStats.longestStreak;
+
+    return InkWell(
+      onTap: widget.onHistoryTap,
+      borderRadius: BorderRadius.circular(14.0),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceWhite,
+          borderRadius: BorderRadius.circular(14.0),
+          border: Border.all(
+            color: streak > 0
+                ? flameColor.withAlpha(70)
+                : AppColors.outlineVariant.withAlpha(60),
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 38.0,
+              height: 38.0,
+              decoration: BoxDecoration(
+                color: (streak > 0 ? flameColor : AppColors.textGrey).withAlpha(
+                  24,
+                ),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.local_fire_department_rounded,
+                color: streak > 0 ? flameColor : AppColors.textGrey,
+                size: 22.0,
+              ),
+            ),
+            const SizedBox(width: 12.0),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    streak > 0
+                        ? '$streak Hari Beruntun'
+                        : 'Mulai Streak Hari Ini',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 14.0,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textDark,
+                    ),
+                  ),
+                  const SizedBox(height: 2.0),
+                  Text(
+                    longest > 0
+                        ? 'Rekor terbaik: $longest hari • ${_streakStats.unlockedCount} lencana'
+                        : 'Minum obat tepat waktu untuk membuka lencana.',
+                    style: GoogleFonts.inter(
+                      fontSize: 11.5,
+                      color: AppColors.textGrey,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: AppColors.textGrey,
+              size: 20.0,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Banner peringatan stok menipis atau habis untuk obat aktif.
+  Widget _buildLowStockBanner() {
+    final hasEmpty = _lowStockMedicines.any((m) => m.isOutOfStock);
+    final accent = hasEmpty ? Colors.redAccent : Colors.orange.shade800;
+    final previewNames = _lowStockMedicines
+        .take(2)
+        .map((m) => '${m.medicineName} (${m.stock ?? 0})')
+        .join(', ');
+    final extra = _lowStockMedicines.length > 2
+        ? ' +${_lowStockMedicines.length - 2} lainnya'
+        : '';
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+      decoration: BoxDecoration(
+        color: accent.withAlpha(18),
+        borderRadius: BorderRadius.circular(14.0),
+        border: Border.all(color: accent.withAlpha(70)),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            hasEmpty
+                ? Icons.warning_amber_rounded
+                : Icons.inventory_2_outlined,
+            color: accent,
+            size: 22.0,
+          ),
+          const SizedBox(width: 12.0),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  hasEmpty ? 'Ada Stok Obat Habis' : 'Stok Obat Menipis',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.textDark,
+                  ),
+                ),
+                const SizedBox(height: 2.0),
+                Text(
+                  '$previewNames$extra',
+                  style: GoogleFonts.inter(
+                    fontSize: 11.5,
+                    color: AppColors.textGrey,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          TextButton(
+            onPressed: widget.onAddMedTap,
+            style: TextButton.styleFrom(
+              foregroundColor: accent,
+              padding: const EdgeInsets.symmetric(horizontal: 10.0),
+            ),
+            child: Text(
+              'Cek Stok',
+              style: GoogleFonts.inter(
+                fontSize: 12.0,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Kartu ketika user punya obat, tetapi tidak ada jadwal yang aktif hari ini
+  /// (mis. hari libur jadwal fleksibel, mulai di masa depan, atau sudah selesai).
+  Widget _buildRestDayCard() {
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: AppColors.surfaceWhite,
+        borderRadius: BorderRadius.circular(16.0),
+        border: Border.all(color: AppColors.outlineVariant.withAlpha(100)),
+      ),
+      padding: const EdgeInsets.all(20.0),
+      child: Column(
+        children: [
+          const Icon(
+            Icons.event_available_rounded,
+            size: 42.0,
+            color: AppColors.medicalBlue,
+          ),
+          const SizedBox(height: 12.0),
+          Text(
+            'Tidak Ada Jadwal Hari Ini',
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 16.0,
+              fontWeight: FontWeight.bold,
+              color: AppColors.textDark,
+            ),
+          ),
+          const SizedBox(height: 6.0),
+          Text(
+            'Semua obat Anda sedang libur jadwal hari ini, belum dimulai, atau sudah selesai pengobatannya.',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.inter(fontSize: 12.0, color: AppColors.textGrey),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// Kartu yang ditampilkan saat semua obat terjadwal sudah ditandai diminum.
   Widget _buildAllTakenCard() {
     return Container(
@@ -765,7 +1030,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   /// Kartu yang menampilkan detail slot dosis berikutnya yang masih pending.
-  Widget _buildPendingMedCard(_DoseSlot slot) {
+  Widget _buildPendingMedCard(HomeDoseSlot slot) {
     final medicine = slot.medicine;
     final parts = medicine.dose.split(' • ');
     final isOldFormat = parts.length >= 4;
@@ -789,6 +1054,7 @@ class _HomePageState extends State<HomePage> {
     final doseInfo = isOldFormat
         ? '$dosage${form.isNotEmpty ? ' • 1 $form' : ''}${relation.isNotEmpty ? ' • $relation' : ''}'
         : '$dosage${relation.isNotEmpty ? ' • $relation' : ''}';
+    final remainingDays = medicine.remainingDays();
 
     return Container(
       width: double.infinity,
@@ -838,22 +1104,38 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ),
                 const SizedBox(height: 12.0),
-                Row(
+                Wrap(
+                  spacing: 8.0,
+                  runSpacing: 6.0,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    const Icon(
-                      Icons.schedule_rounded,
-                      size: 16.0,
-                      color: AppColors.surfaceWhite,
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.schedule_rounded,
+                          size: 16.0,
+                          color: AppColors.surfaceWhite,
+                        ),
+                        const SizedBox(width: 6.0),
+                        Text(
+                          slot.time,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 16.0,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.surfaceWhite,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 6.0),
-                    Text(
-                      slot.time,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 16.0,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.surfaceWhite,
+                    if (medicine.tracksStock)
+                      _buildCardMetaPill(
+                        medicine.isOutOfStock
+                            ? 'Stok habis'
+                            : 'Sisa ${medicine.stock}',
                       ),
-                    ),
+                    if (remainingDays != null)
+                      _buildCardMetaPill('Sisa ${remainingDays}h'),
                   ],
                 ),
                 const SizedBox(height: 20.0),
@@ -884,6 +1166,24 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildCardMetaPill(String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 3.0),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceWhite.withAlpha(40),
+        borderRadius: BorderRadius.circular(8.0),
+      ),
+      child: Text(
+        text,
+        style: GoogleFonts.inter(
+          fontSize: 11.0,
+          fontWeight: FontWeight.w600,
+          color: AppColors.surfaceWhite,
+        ),
       ),
     );
   }

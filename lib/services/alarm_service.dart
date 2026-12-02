@@ -40,21 +40,51 @@ class AlarmService {
     await Alarm.init();
   }
 
+  /// Menghitung waktu alarm terdekat berikutnya untuk satu slot dosis,
+  /// menghormati durasi ([MedicineModel.startDate]/[MedicineModel.endDate]),
+  /// pola jadwal fleksibel, serta status slot hari ini.
+  /// Mengembalikan null bila indeks tidak valid atau obat sudah selesai.
+  static DateTime? computeNextAlarmTime(
+    MedicineModel medicine,
+    int timeIndex, {
+    DateTime? now,
+  }) {
+    final times = medicine.scheduleTimes;
+    if (timeIndex < 0 || timeIndex >= times.length) return null;
+
+    final parts = times[timeIndex].split(':');
+    if (parts.length != 2) return null;
+    final hour = int.tryParse(parts[0]);
+    final minute = int.tryParse(parts[1]);
+    if (hour == null || minute == null) return null;
+
+    final ref = now ?? DateTime.now();
+    final statuses = medicine.slotStatuses;
+    final skipToday =
+        medicine.isStatusForDate(ref) &&
+        timeIndex < statuses.length &&
+        statuses[timeIndex] != 'pending';
+
+    return medicine.nextOccurrence(
+      hour,
+      minute,
+      now: ref,
+      skipToday: skipToday,
+    );
+  }
+
   /// Menjadwalkan alarm berbunyi pada setiap waktu dosis untuk satu obat.
-  /// Menghormati sakelar per-obat maupun sakelar pengingat global, jadi ini
-  /// adalah satu-satunya titik utama penjadwalan alarm.
+  /// Menghormati sakelar per-obat, sakelar pengingat global, durasi pengobatan,
+  /// dan jadwal fleksibel.
   Future<void> scheduleForMedicine(MedicineModel medicine) async {
     if (!medicine.enableNotification) return;
     if (!PreferenceHandler.notificationGlobal) return;
+    if (medicine.isExpired()) {
+      await cancelForMedicine(medicine.id);
+      return;
+    }
 
-    // Status slot hari ini (bila statusnya memang milik hari ini). Dipakai agar
-    // slot yang sudah dikonfirmasi taken/missed tidak berbunyi lagi hari ini —
-    // misalnya pengguna menandai "sudah diminum" dari beranda pukul 07:50 untuk
-    // dosis 08:00: tanpa ini alarm 08:00 tetap berbunyi.
-    final List<String>? todayStatuses = medicine.isStatusForToday
-        ? medicine.slotStatuses
-        : null;
-
+    final now = DateTime.now();
     final times = medicine.scheduleTimes;
     for (int timeIndex = 0; timeIndex < times.length; timeIndex++) {
       final parts = times[timeIndex].split(':');
@@ -64,12 +94,10 @@ class AlarmService {
       if (hour == null || minute == null) continue;
 
       final id = _generateId(medicine.id, timeIndex);
-      var when = _nextOccurrence(hour, minute);
-      if (todayStatuses != null &&
-          timeIndex < todayStatuses.length &&
-          todayStatuses[timeIndex] != 'pending' &&
-          _isToday(when)) {
-        when = when.add(const Duration(days: 1));
+      final when = computeNextAlarmTime(medicine, timeIndex, now: now);
+      if (when == null) {
+        await Alarm.stop(id);
+        continue;
       }
       final timeLabel =
           '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
@@ -239,9 +267,11 @@ class AlarmService {
         if (owner.isNotEmpty) {
           final m = owner.first;
           final statuses = m.slotStatuses;
-          if (m.isStatusForToday &&
-              timeIndex < statuses.length &&
-              statuses[timeIndex] != 'pending') {
+          if (m.isExpired(now) ||
+              !m.isActiveOn(now) ||
+              (m.isStatusForToday &&
+                  timeIndex < statuses.length &&
+                  statuses[timeIndex] != 'pending')) {
             continue;
           }
         }
@@ -252,25 +282,6 @@ class AlarmService {
         log('AlarmService: restoreSnoozedAlarms failed for id=${old.id}: $e');
       }
     }
-  }
-
-  /// [hour]:[minute] berikutnya dari sekarang. Jika waktu hari ini sudah lewat,
-  /// mengembalikan waktu yang sama untuk besok.
-  DateTime _nextOccurrence(int hour, int minute) {
-    final now = DateTime.now();
-    var when = DateTime(now.year, now.month, now.day, hour, minute);
-    if (!when.isAfter(now)) {
-      when = when.add(const Duration(days: 1));
-    }
-    return when;
-  }
-
-  /// Bernilai true bila [when] jatuh pada hari kalender yang sama dengan hari ini.
-  bool _isToday(DateTime when) {
-    final now = DateTime.now();
-    return when.year == now.year &&
-        when.month == now.month &&
-        when.day == now.day;
   }
 
   /// Id alarm yang deterministik dan tahan-tabrakan, dibentuk dari id obat + slot

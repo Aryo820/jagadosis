@@ -1,9 +1,11 @@
 import 'package:aplikasi/models/medicine_model.dart';
 import 'package:aplikasi/repositories/medicine_repository.dart';
+import 'package:aplikasi/services/medicine_events.dart';
 import 'package:aplikasi/services/notification_service.dart';
 import 'package:aplikasi/utils/app_colors.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Halaman form serbaguna untuk menambah maupun mengubah data obat.
@@ -28,8 +30,13 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _dosageValueController = TextEditingController();
+  final _intervalDaysController = TextEditingController(text: '2');
+  final _stockController = TextEditingController();
+  final _stockPerDoseController = TextEditingController(text: '1');
+  final _refillThresholdController = TextEditingController(text: '5');
 
-  final MedicineRepository _repository = MedicineRepository();
+  // Lazy agar halaman dapat dirender di widget test tanpa inisialisasi Firebase.
+  late final MedicineRepository _repository = MedicineRepository();
   final NotificationService _notificationService = NotificationService();
 
   /// True selagi proses simpan berjalan; menonaktifkan tombol dan menampilkan
@@ -41,6 +48,32 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
   String _selectedFrequency = '1x Sehari';
   String _selectedFoodRelation = 'Sesudah Makan';
   List<TimeOfDay> _selectedTimes = [const TimeOfDay(hour: 8, minute: 0)];
+
+  // Jadwal fleksibel
+  String _scheduleType = MedicineModel.scheduleDaily;
+  Set<int> _selectedDays = {};
+
+  // Durasi pengobatan
+  bool _hasDuration = false;
+  DateTime _startDate = MedicineModel.dateOnly(DateTime.now());
+  DateTime _endDate = MedicineModel.dateOnly(
+    DateTime.now(),
+  ).add(const Duration(days: 6));
+
+  // Pelacakan stok (opsional)
+  bool _trackStock = false;
+
+  static const Map<int, String> _weekdayLabels = {
+    1: 'Sen',
+    2: 'Sel',
+    3: 'Rab',
+    4: 'Kam',
+    5: 'Jum',
+    6: 'Sab',
+    7: 'Min',
+  };
+
+  static const List<int> _quickDurationDays = [3, 5, 7, 14, 30];
 
   final Color _selectedColor = AppColors.medicalBlue;
 
@@ -78,6 +111,10 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
   void dispose() {
     _nameController.dispose();
     _dosageValueController.dispose();
+    _intervalDaysController.dispose();
+    _stockController.dispose();
+    _stockPerDoseController.dispose();
+    _refillThresholdController.dispose();
     super.dispose();
   }
 
@@ -108,6 +145,33 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
 
     // Uraikan scheduleTime, misalnya "08:00, 20:00"
     _selectedTimes = _parseScheduleTimes(med.scheduleTime);
+
+    // Jadwal fleksibel
+    _scheduleType = med.scheduleType;
+    _selectedDays = Set<int>.from(med.scheduleDays);
+    _intervalDaysController.text =
+        med.intervalDays > 1 ? med.intervalDays.toString() : '2';
+
+    // Durasi pengobatan
+    final start = med.startDateTime;
+    final end = med.endDateTime;
+    _hasDuration = start != null || end != null;
+    if (start != null) {
+      _startDate = start;
+    } else {
+      _startDate = MedicineModel.dateOnly(med.createdAt);
+    }
+    if (end != null) {
+      _endDate = end;
+    } else {
+      _endDate = _startDate.add(const Duration(days: 6));
+    }
+
+    // Pelacakan stok
+    _trackStock = med.tracksStock;
+    _stockController.text = med.stock?.toString() ?? '';
+    _stockPerDoseController.text = med.stockPerDose.toString();
+    _refillThresholdController.text = med.refillThreshold?.toString() ?? '';
   }
 
   /// Menerapkan komponen dosis yang sudah diuraikan ke state form, sekaligus
@@ -193,6 +257,45 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
     if (_isSaving) return;
     if (!_formKey.currentState!.validate()) return;
 
+    if (_scheduleType == MedicineModel.scheduleSpecificDays &&
+        _selectedDays.isEmpty) {
+      _showError('Pilih minimal satu hari untuk pola jadwal hari tertentu.');
+      return;
+    }
+
+    if (_hasDuration && _endDate.isBefore(_startDate)) {
+      _showError('Tanggal selesai tidak boleh sebelum tanggal mulai.');
+      return;
+    }
+
+    final int intervalDays = _scheduleType == MedicineModel.scheduleInterval
+        ? (int.tryParse(_intervalDaysController.text.trim()) ?? 2).clamp(2, 365)
+        : 1;
+    final List<int> scheduleDays =
+        _scheduleType == MedicineModel.scheduleSpecificDays
+        ? (_selectedDays.toList()..sort())
+        : const [];
+
+    final String? startDateStr = _hasDuration
+        ? MedicineModel.dateKey(_startDate)
+        : null;
+    final String? endDateStr = _hasDuration
+        ? MedicineModel.dateKey(_endDate)
+        : null;
+
+    int? stock;
+    int stockPerDose = 1;
+    int? refillThreshold;
+    if (_trackStock) {
+      stock = int.tryParse(_stockController.text.trim())?.clamp(0, 999999);
+      stockPerDose = (int.tryParse(_stockPerDoseController.text.trim()) ?? 1)
+          .clamp(1, 999999);
+      final rawThreshold = _refillThresholdController.text.trim();
+      refillThreshold = rawThreshold.isEmpty
+          ? null
+          : int.tryParse(rawThreshold)?.clamp(0, 999999);
+    }
+
     // Urutkan waktu dari yang paling awal ke paling akhir.
     final sortedTimes = List<TimeOfDay>.from(_selectedTimes)
       ..sort((a, b) {
@@ -249,6 +352,14 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
       statusDate: today,
       enableNotification: existing?.enableNotification ?? true,
       createdAt: existing?.createdAt ?? DateTime.now(),
+      scheduleType: _scheduleType,
+      scheduleDays: scheduleDays,
+      intervalDays: intervalDays,
+      startDate: startDateStr,
+      endDate: endDateStr,
+      stock: stock,
+      stockPerDose: stockPerDose,
+      refillThreshold: refillThreshold,
     );
 
     // Bungkus dengan try/catch: tanpa ini, kegagalan write (mis. Firestore
@@ -288,8 +399,8 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
       return;
     }
 
-    // Write sukses → segera lepas loading dan tampilkan sukses. Penjadwalan
-    // notif berjalan setelah ini tanpa menahan UI.
+    // Write sukses → segera lepas loading, beri tahu layar lain, dan tampilkan sukses.
+    notifyMedicineDataChanged();
     if (!mounted) return;
     setState(() => _isSaving = false);
     _showSuccessSheet();
@@ -311,6 +422,9 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
           await _notificationService.cancelForMedicine(medicine.id);
         }
         await _notificationService.scheduleForMedicine(medicine);
+        if (medicine.tracksStock && medicine.isLowStock) {
+          await _notificationService.notifyLowStockIfNeeded(medicine);
+        }
       }().timeout(const Duration(seconds: 8));
     } catch (_) {
       // Diabaikan: obat sudah tersimpan. rescheduleAll() saat app dibuka lagi
@@ -471,6 +585,18 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
                 _buildCard(child: _buildScheduleSection()),
                 const SizedBox(height: 24.0),
 
+                // Bagian 3: Durasi Pengobatan
+                _buildSectionHeader('Durasi Pengobatan'),
+                const SizedBox(height: 12.0),
+                _buildCard(child: _buildDurationSection()),
+                const SizedBox(height: 24.0),
+
+                // Bagian 4: Stok Obat (Opsional)
+                _buildSectionHeader('Stok Obat (Opsional)'),
+                const SizedBox(height: 12.0),
+                _buildCard(child: _buildStockSection()),
+                const SizedBox(height: 24.0),
+
                 // Button Simpan
                 _buildSaveButton(),
                 const SizedBox(height: 24.0),
@@ -616,6 +742,86 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
         ),
         const SizedBox(height: 16.0),
 
+        // Pola Jadwal (Fleksibel)
+        _buildLabel('Pola Jadwal'),
+        Wrap(
+          spacing: 8.0,
+          runSpacing: 8.0,
+          children: [
+            _buildScheduleTypeChip('Setiap Hari', MedicineModel.scheduleDaily),
+            _buildScheduleTypeChip(
+              'Hari Tertentu',
+              MedicineModel.scheduleSpecificDays,
+            ),
+            _buildScheduleTypeChip(
+              'Tiap X Hari',
+              MedicineModel.scheduleInterval,
+            ),
+          ],
+        ),
+        if (_scheduleType == MedicineModel.scheduleSpecificDays) ...[
+          const SizedBox(height: 12.0),
+          Wrap(
+            spacing: 6.0,
+            runSpacing: 6.0,
+            children: _weekdayLabels.entries.map((entry) {
+              final isSelected = _selectedDays.contains(entry.key);
+              return ChoiceChip(
+                label: Text(entry.value),
+                selected: isSelected,
+                onSelected: (selected) {
+                  setState(() {
+                    if (selected) {
+                      _selectedDays.add(entry.key);
+                    } else {
+                      _selectedDays.remove(entry.key);
+                    }
+                  });
+                },
+                selectedColor: _selectedColor.withAlpha(40),
+                labelStyle: GoogleFonts.inter(
+                  fontSize: 12.0,
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                  color: isSelected ? _selectedColor : AppColors.textGrey,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10.0),
+                  side: BorderSide(
+                    color: isSelected
+                        ? _selectedColor
+                        : AppColors.outlineVariant.withAlpha(150),
+                    width: isSelected ? 1.5 : 1.0,
+                  ),
+                ),
+                showCheckmark: false,
+                backgroundColor: Colors.transparent,
+              );
+            }).toList(),
+          ),
+        ],
+        if (_scheduleType == MedicineModel.scheduleInterval) ...[
+          const SizedBox(height: 12.0),
+          _buildLabel('Ulangi setiap (hari)'),
+          TextFormField(
+            controller: _intervalDaysController,
+            keyboardType: TextInputType.number,
+            style: GoogleFonts.inter(color: AppColors.textDark, fontSize: 14.0),
+            decoration: _buildInputDecoration(
+              hint: 'Contoh: 2 (tiap 2 hari)',
+              icon: Icons.repeat_rounded,
+            ),
+            validator: (value) {
+              if (_scheduleType != MedicineModel.scheduleInterval) return null;
+              final parsed = int.tryParse(value?.trim() ?? '');
+              if (parsed == null || parsed < 2 || parsed > 365) {
+                return 'Masukkan angka antara 2 sampai 365 hari';
+              }
+              return null;
+            },
+          ),
+        ],
+        const SizedBox(height: 16.0),
+
         // Waktu Konsumsi (Alarm)
         _buildLabel(
           _selectedFrequency == 'Sesuai Kebutuhan'
@@ -685,6 +891,365 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
             );
           }),
         ),
+      ],
+    );
+  }
+
+  ChoiceChip _buildScheduleTypeChip(String label, String type) {
+    final isSelected = _scheduleType == type;
+    return ChoiceChip(
+      label: Text(label),
+      selected: isSelected,
+      onSelected: (selected) {
+        if (!selected) return;
+        setState(() {
+          _scheduleType = type;
+          if (type == MedicineModel.scheduleSpecificDays &&
+              _selectedDays.isEmpty) {
+            _selectedDays = {DateTime.now().weekday};
+          }
+          if (type == MedicineModel.scheduleInterval &&
+              (int.tryParse(_intervalDaysController.text.trim()) ?? 0) < 2) {
+            _intervalDaysController.text = '2';
+          }
+        });
+      },
+      selectedColor: _selectedColor.withAlpha(40),
+      labelStyle: GoogleFonts.inter(
+        fontSize: 13.0,
+        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+        color: isSelected ? _selectedColor : AppColors.textGrey,
+      ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10.0),
+        side: BorderSide(
+          color: isSelected
+              ? _selectedColor
+              : AppColors.outlineVariant.withAlpha(150),
+          width: isSelected ? 1.5 : 1.0,
+        ),
+      ),
+      showCheckmark: false,
+      backgroundColor: Colors.transparent,
+    );
+  }
+
+  Widget _buildDurationSection() {
+    final dateFmt = DateFormat('d MMM yyyy', 'id_ID');
+    final totalDays = _endDate.difference(_startDate).inDays + 1;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8.0,
+          runSpacing: 8.0,
+          children: [
+            _buildDurationModeChip('Rutin (Tanpa Batas)', false),
+            _buildDurationModeChip('Durasi Terbatas', true),
+          ],
+        ),
+        if (_hasDuration) ...[
+          const SizedBox(height: 16.0),
+          Row(
+            children: [
+              Expanded(
+                child: _buildDatePickerField(
+                  label: 'Tanggal Mulai',
+                  value: dateFmt.format(_startDate),
+                  onTap: () async {
+                    final picked = await showDatePicker(
+                      context: context,
+                      initialDate: _startDate,
+                      firstDate: DateTime(2020),
+                      lastDate: DateTime(2100),
+                    );
+                    if (picked != null) {
+                      setState(() {
+                        _startDate = MedicineModel.dateOnly(picked);
+                        if (_endDate.isBefore(_startDate)) {
+                          _endDate = _startDate;
+                        }
+                      });
+                    }
+                  },
+                ),
+              ),
+              const SizedBox(width: 12.0),
+              Expanded(
+                child: _buildDatePickerField(
+                  label: 'Tanggal Selesai',
+                  value: dateFmt.format(_endDate),
+                  onTap: () async {
+                    final picked = await showDatePicker(
+                      context: context,
+                      initialDate: _endDate.isBefore(_startDate)
+                          ? _startDate
+                          : _endDate,
+                      firstDate: _startDate,
+                      lastDate: DateTime(2100),
+                    );
+                    if (picked != null) {
+                      setState(() {
+                        _endDate = MedicineModel.dateOnly(picked);
+                      });
+                    }
+                  },
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12.0),
+          _buildLabel('Pilihan Durasi Cepat'),
+          Wrap(
+            spacing: 8.0,
+            runSpacing: 8.0,
+            children: _quickDurationDays.map((days) {
+              final isSelected = totalDays == days;
+              return ChoiceChip(
+                label: Text('$days Hari'),
+                selected: isSelected,
+                onSelected: (_) {
+                  setState(() {
+                    _endDate = _startDate.add(Duration(days: days - 1));
+                  });
+                },
+                selectedColor: _selectedColor.withAlpha(40),
+                labelStyle: GoogleFonts.inter(
+                  fontSize: 12.0,
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                  color: isSelected ? _selectedColor : AppColors.textGrey,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10.0),
+                  side: BorderSide(
+                    color: isSelected
+                        ? _selectedColor
+                        : AppColors.outlineVariant.withAlpha(150),
+                    width: isSelected ? 1.5 : 1.0,
+                  ),
+                ),
+                showCheckmark: false,
+                backgroundColor: Colors.transparent,
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 10.0),
+          Text(
+            'Total ${totalDays < 1 ? 0 : totalDays} hari pengobatan',
+            style: GoogleFonts.inter(
+              fontSize: 12.0,
+              fontWeight: FontWeight.w600,
+              color: AppColors.medicalBlue,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  ChoiceChip _buildDurationModeChip(String label, bool limited) {
+    final isSelected = _hasDuration == limited;
+    return ChoiceChip(
+      label: Text(label),
+      selected: isSelected,
+      onSelected: (selected) {
+        if (selected) {
+          setState(() => _hasDuration = limited);
+        }
+      },
+      selectedColor: _selectedColor.withAlpha(40),
+      labelStyle: GoogleFonts.inter(
+        fontSize: 13.0,
+        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+        color: isSelected ? _selectedColor : AppColors.textGrey,
+      ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10.0),
+        side: BorderSide(
+          color: isSelected
+              ? _selectedColor
+              : AppColors.outlineVariant.withAlpha(150),
+          width: isSelected ? 1.5 : 1.0,
+        ),
+      ),
+      showCheckmark: false,
+      backgroundColor: Colors.transparent,
+    );
+  }
+
+  Widget _buildDatePickerField({
+    required String label,
+    required String value,
+    required VoidCallback onTap,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildLabel(label),
+        InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12.0),
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 12.0,
+              vertical: 14.0,
+            ),
+            decoration: BoxDecoration(
+              border: Border.all(color: AppColors.outlineVariant),
+              borderRadius: BorderRadius.circular(12.0),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.calendar_today_rounded,
+                  size: 16.0,
+                  color: AppColors.textGrey,
+                ),
+                const SizedBox(width: 8.0),
+                Expanded(
+                  child: Text(
+                    value,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.inter(
+                      fontSize: 13.0,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textDark,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStockSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Lacak Sisa Stok',
+                    style: GoogleFonts.inter(
+                      fontSize: 14.0,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textDark,
+                    ),
+                  ),
+                  const SizedBox(height: 2.0),
+                  Text(
+                    'Stok otomatis berkurang setiap dosis diminum.',
+                    style: GoogleFonts.inter(
+                      fontSize: 12.0,
+                      color: AppColors.textGrey,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Switch(
+              value: _trackStock,
+              activeThumbColor: AppColors.wellnessGreen,
+              onChanged: (value) {
+                setState(() => _trackStock = value);
+              },
+            ),
+          ],
+        ),
+        if (_trackStock) ...[
+          const SizedBox(height: 16.0),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildLabel('Stok Saat Ini'),
+                    TextFormField(
+                      controller: _stockController,
+                      keyboardType: TextInputType.number,
+                      style: GoogleFonts.inter(
+                        color: AppColors.textDark,
+                        fontSize: 14.0,
+                      ),
+                      decoration: _buildInputDecoration(
+                        hint: 'Contoh: 30',
+                        icon: Icons.inventory_2_outlined,
+                      ),
+                      validator: (value) {
+                        if (!_trackStock) return null;
+                        final parsed = int.tryParse(value?.trim() ?? '');
+                        if (parsed == null || parsed < 0) {
+                          return 'Masukkan angka ≥ 0';
+                        }
+                        return null;
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12.0),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildLabel('Per Minum'),
+                    TextFormField(
+                      controller: _stockPerDoseController,
+                      keyboardType: TextInputType.number,
+                      style: GoogleFonts.inter(
+                        color: AppColors.textDark,
+                        fontSize: 14.0,
+                      ),
+                      decoration: _buildInputDecoration(
+                        hint: 'Default: 1',
+                        icon: Icons.medication_outlined,
+                      ),
+                      validator: (value) {
+                        if (!_trackStock) return null;
+                        final parsed = int.tryParse(value?.trim() ?? '');
+                        if (parsed == null || parsed < 1) {
+                          return 'Minimal 1';
+                        }
+                        return null;
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14.0),
+          _buildLabel('Ingatkan Saat Stok ≤'),
+          TextFormField(
+            controller: _refillThresholdController,
+            keyboardType: TextInputType.number,
+            style: GoogleFonts.inter(color: AppColors.textDark, fontSize: 14.0),
+            decoration: _buildInputDecoration(
+              hint: 'Opsional, contoh: 5',
+              icon: Icons.notifications_active_outlined,
+            ),
+            validator: (value) {
+              if (!_trackStock) return null;
+              final trimmed = value?.trim() ?? '';
+              if (trimmed.isEmpty) return null;
+              final parsed = int.tryParse(trimmed);
+              if (parsed == null || parsed < 0) {
+                return 'Masukkan angka ≥ 0';
+              }
+              return null;
+            },
+          ),
+        ],
       ],
     );
   }

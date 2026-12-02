@@ -9,6 +9,7 @@ import 'package:aplikasi/repositories/history_repository.dart';
 import 'package:aplikasi/repositories/medicine_repository.dart';
 import 'package:aplikasi/services/alarm_service.dart';
 import 'package:aplikasi/services/medicine_events.dart';
+import 'package:aplikasi/services/notification_service.dart';
 import 'package:aplikasi/utils/app_colors.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
@@ -128,7 +129,7 @@ class _AlarmRingPageState extends State<AlarmRingPage>
       // bawah — kalau tidak, exception di sini membuat alarm berbunyi terus
       // sementara kedua tombol sudah terkunci oleh _finalizing.
       try {
-        final updated = medicine.copyWithSlotStatus(_timeIndex, 'taken');
+        final updated = medicine.copyWithSlotTaken(_timeIndex);
         await MedicineRepository().updateMedicine(updated);
 
         final now = DateTime.now();
@@ -150,7 +151,8 @@ class _AlarmRingPageState extends State<AlarmRingPage>
         // jadwal aslinya. Memakai jadwal (bukan ringing.dateTime + 1 hari) membuat
         // alarm hari berikutnya tetap di jam yang benar walau tadi sempat ditunda.
         await Alarm.stop(widget.settings.id);
-        await AlarmService().scheduleForMedicine(updated);
+        await NotificationService().scheduleForMedicine(updated);
+        await NotificationService().notifyLowStockIfNeeded(updated);
       } catch (e) {
         log('AlarmRingPage: _onTaken failed to record dose: $e');
         await Alarm.stop(widget.settings.id);
@@ -205,7 +207,7 @@ class _AlarmRingPageState extends State<AlarmRingPage>
         notifyMedicineDataChanged();
 
         await Alarm.stop(widget.settings.id);
-        await AlarmService().scheduleForMedicine(updated);
+        await NotificationService().scheduleForMedicine(updated);
       } catch (e) {
         log('AlarmRingPage: _onAutoMissed failed to record dose: $e');
         await Alarm.stop(widget.settings.id);
@@ -466,6 +468,50 @@ class _AlarmRingPageState extends State<AlarmRingPage>
                     ),
                   ],
                 ),
+                if (_resolved && _medicine != null && _medicine!.tracksStock) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _medicine!.isLowStock
+                          ? Colors.orange.withAlpha(24)
+                          : AppColors.backgroundBlue,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.inventory_2_outlined,
+                          size: 14,
+                          color: _medicine!.isOutOfStock
+                              ? Colors.redAccent
+                              : _medicine!.isLowStock
+                              ? Colors.orange.shade800
+                              : AppColors.textGrey,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          _medicine!.isOutOfStock
+                              ? 'Stok habis'
+                              : 'Sisa stok: ${_medicine!.stock}',
+                          style: GoogleFonts.inter(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: _medicine!.isOutOfStock
+                                ? Colors.redAccent
+                                : _medicine!.isLowStock
+                                ? Colors.orange.shade800
+                                : AppColors.textGrey,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

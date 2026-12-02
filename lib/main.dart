@@ -7,7 +7,6 @@ import 'package:aplikasi/screens/alarm/alarm_ring_page.dart';
 import 'package:aplikasi/screens/auth/login_page.dart';
 import 'package:aplikasi/screens/dashboard_page.dart';
 import 'package:aplikasi/screens/splash/splash_screen.dart';
-import 'package:aplikasi/services/alarm_service.dart';
 import 'package:aplikasi/services/notification_service.dart';
 import 'package:aplikasi/utils/app_colors.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -124,7 +123,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     // sebelum kita resume, dan layar alarm menjadwalkan ulang slotnya sendiri
     // begitu pengguna bertindak.
     if (state == AppLifecycleState.resumed && _ringingIds.isEmpty) {
-      AlarmService().rescheduleAll();
+      NotificationService().rescheduleAll();
     }
   }
 

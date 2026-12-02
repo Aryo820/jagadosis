@@ -52,6 +52,108 @@ class NotificationService {
   /// cadangan ini menjaga id tetap stabil bila nanti jumlahnya bertambah.
   static const int _maxScheduleTimes = 8;
 
+  /// Ruang ID per obat: (maks waktu × jumlah offset) untuk pra-pengingat + 1 slot
+  /// khusus notifikasi stok menipis/habis.
+  static const int _slotSpace = _maxScheduleTimes * 2 + 1;
+
+  /// Menghitung rencana pra-pengingat berikutnya (waktu + mode pengulangan)
+  /// untuk satu slot obat, menghormati durasi, jadwal fleksibel, dan status hari ini.
+  static ({DateTime when, DateTimeComponents? matchComponents})?
+  computeNextReminder(
+    MedicineModel medicine,
+    int timeIndex,
+    int offsetMinutes, {
+    DateTime? now,
+  }) {
+    final times = medicine.scheduleTimes;
+    if (timeIndex < 0 || timeIndex >= times.length) return null;
+
+    final parts = times[timeIndex].split(':');
+    if (parts.length != 2) return null;
+    final hour = int.tryParse(parts[0]);
+    final minute = int.tryParse(parts[1]);
+    if (hour == null || minute == null) return null;
+
+    final ref = now ?? DateTime.now();
+    final statuses = medicine.slotStatuses;
+    final skipToday =
+        medicine.isStatusForDate(ref) &&
+        timeIndex < statuses.length &&
+        statuses[timeIndex] != 'pending';
+
+    final doseTime = medicine.nextOccurrence(
+      hour,
+      minute,
+      now: ref,
+      skipToday: skipToday,
+    );
+    if (doseTime == null) return null;
+
+    var reminderTime = doseTime.subtract(Duration(minutes: offsetMinutes));
+    if (!reminderTime.isAfter(ref)) {
+      final nextDose = medicine.nextOccurrence(hour, minute, now: doseTime);
+      if (nextDose == null) return null;
+      reminderTime = nextDose.subtract(Duration(minutes: offsetMinutes));
+      if (!reminderTime.isAfter(ref)) return null;
+    }
+
+    // Ulang harian otomatis hanya aman untuk obat rutin tanpa batas akhir dan
+    // tanpa melewati jadwal hari ini. Untuk jadwal fleksibel, durasi terbatas,
+    // atau slot hari ini yang sudah dikonfirmasi, jadwalkan one-shot.
+    final bool canRepeatDaily =
+        medicine.scheduleType == MedicineModel.scheduleDaily &&
+        medicine.endDate == null &&
+        !medicine.isNotStartedYet(ref) &&
+        !skipToday;
+
+    return (
+      when: reminderTime,
+      matchComponents: canRepeatDaily ? DateTimeComponents.time : null,
+    );
+  }
+
+  /// Menyusun judul & isi notifikasi stok menipis/habis, atau null bila obat
+  /// tidak melacak stok atau stok masih aman.
+  static ({String title, String body})? buildLowStockMessage(
+    MedicineModel medicine,
+  ) {
+    if (!medicine.tracksStock || !medicine.isLowStock) return null;
+    if (medicine.isOutOfStock) {
+      return (
+        title: 'Stok Obat Habis',
+        body:
+            'Stok ${medicine.medicineName} sudah habis. Segera isi ulang obat Anda.',
+      );
+    }
+    final days = medicine.estimatedDaysLeft;
+    final estimate = (days != null && days > 0)
+        ? ' (perkiraan $days hari)'
+        : '';
+    return (
+      title: 'Stok Obat Menipis',
+      body:
+          'Sisa stok ${medicine.medicineName} tinggal ${medicine.stock}$estimate. Segera isi ulang.',
+    );
+  }
+
+  /// Menghasilkan ID notifikasi unik untuk pra-pengingat obat.
+  static int reminderNotificationId(
+    String medicineId,
+    int timeIndex,
+    int offsetIndex,
+  ) {
+    final int slotIndex = timeIndex * _reminderOffsets.length + offsetIndex;
+    final int base = medicineId.hashCode.abs() % (0x7FFFFFFF ~/ _slotSpace);
+    return base * _slotSpace + slotIndex;
+  }
+
+  /// Menghasilkan ID notifikasi unik untuk peringatan stok menipis/habis.
+  static int lowStockNotificationId(String medicineId) {
+    final int slotIndex = _maxScheduleTimes * _reminderOffsets.length;
+    final int base = medicineId.hashCode.abs() % (0x7FFFFFFF ~/ _slotSpace);
+    return base * _slotSpace + slotIndex;
+  }
+
   /// Menginisialisasi plugin notifikasi, data timezone, dan channel Android.
   /// Harus dipanggil sekali sebelum penjadwalan apa pun, biasanya di main().
   Future<void> init() async {
@@ -86,10 +188,11 @@ class NotificationService {
 
   /// Menjadwalkan notifikasi pengingat untuk satu obat.
   /// Membuat 2 notifikasi per waktu jadwal (30 menit dan 15 menit sebelumnya).
-  /// Hanya dijadwalkan jika [medicine.enableNotification] bernilai true.
+  /// Menghormati sakelar per-obat, sakelar global, durasi pengobatan, jadwal
+  /// fleksibel, dan status slot hari ini.
   Future<void> scheduleForMedicine(MedicineModel medicine) async {
     // Aktifkan juga alarm berbunyi jam-H. AlarmService menerapkan pembatasan
-    // per-obat dan pembatasan global yang sama secara internal.
+    // per-obat, global, durasi, dan jadwal fleksibel yang sama secara internal.
     await _alarmService.scheduleForMedicine(medicine);
 
     // Hormati sakelar per-obat maupun sakelar pengingat global. Ini adalah satu-
@@ -98,16 +201,19 @@ class NotificationService {
     if (!medicine.enableNotification) return;
     if (!PreferenceHandler.notificationGlobal) return;
 
+    if (medicine.isExpired()) {
+      await _cancelRemindersOnly(medicine.id);
+      return;
+    }
+
     // Ambil preferensi peringatan sekali saja; nilai ini memilih channel dan
     // sekaligus dipasang pada notifikasi agar keduanya konsisten.
     final bool soundOn = PreferenceHandler.notificationSound;
     final bool vibrationOn = PreferenceHandler.notificationVibration;
     final String channelId = _channelIdFor(soundOn, vibrationOn);
+    final now = DateTime.now();
 
-    final timeStrings = medicine.scheduleTime
-        .split(',')
-        .map((s) => s.trim())
-        .toList();
+    final timeStrings = medicine.scheduleTimes;
 
     for (int timeIndex = 0; timeIndex < timeStrings.length; timeIndex++) {
       final timeParts = timeStrings[timeIndex].split(':');
@@ -126,10 +232,33 @@ class NotificationService {
         offsetIndex++
       ) {
         final offsetMinutes = _reminderOffsets[offsetIndex];
-        final notificationId = _generateId(medicine.id, timeIndex, offsetIndex);
+        final notificationId = reminderNotificationId(
+          medicine.id,
+          timeIndex,
+          offsetIndex,
+        );
 
-        // Hitung waktu munculnya notifikasi
-        final scheduledDate = _nextInstanceOfTime(hour, minute, offsetMinutes);
+        final plan = computeNextReminder(
+          medicine,
+          timeIndex,
+          offsetMinutes,
+          now: now,
+        );
+        if (plan == null) {
+          await _plugin.cancel(id: notificationId);
+          continue;
+        }
+
+        final w = plan.when;
+        final scheduledDate = tz.TZDateTime(
+          tz.local,
+          w.year,
+          w.month,
+          w.day,
+          w.hour,
+          w.minute,
+          w.second,
+        );
 
         // Judul dan isi berbeda tergantung selisih waktunya
         final String title;
@@ -167,7 +296,7 @@ class NotificationService {
               ),
             ),
             androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-            matchDateTimeComponents: DateTimeComponents.time,
+            matchDateTimeComponents: plan.matchComponents,
           );
           log(
             'NotificationService: Scheduled id=$notificationId for '
@@ -179,6 +308,71 @@ class NotificationService {
         }
       }
     }
+
+    if (!medicine.isLowStock) {
+      await cancelLowStockNotification(medicine.id);
+    }
+  }
+
+  /// Menampilkan notifikasi peringatan stok menipis atau habis bila obat sedang
+  /// melacak stok dan menyentuh ambang isi ulang; menghapus notifikasi lama
+  /// bila stok sudah aman.
+  Future<void> notifyLowStockIfNeeded(MedicineModel medicine) async {
+    if (!PreferenceHandler.notificationGlobal) return;
+
+    final message = buildLowStockMessage(medicine);
+    if (message == null) {
+      await cancelLowStockNotification(medicine.id);
+      return;
+    }
+
+    final bool soundOn = PreferenceHandler.notificationSound;
+    final bool vibrationOn = PreferenceHandler.notificationVibration;
+    final String channelId = _channelIdFor(soundOn, vibrationOn);
+    final int id = lowStockNotificationId(medicine.id);
+
+    try {
+      await _plugin.show(
+        id: id,
+        title: message.title,
+        body: message.body,
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            channelId,
+            _channelName,
+            channelDescription: _channelDescription,
+            importance: Importance.high,
+            priority: Priority.high,
+            icon: '@mipmap/ic_launcher',
+            enableVibration: vibrationOn,
+            playSound: soundOn,
+          ),
+        ),
+      );
+      log(
+        'NotificationService: Shown low-stock alert id=$id for ${medicine.medicineName}',
+      );
+    } catch (e) {
+      log('NotificationService: Failed to show low-stock alert id=$id: $e');
+    }
+  }
+
+  /// Menghapus notifikasi stok menipis/habis untuk [medicineId].
+  Future<void> cancelLowStockNotification(String medicineId) async {
+    await _plugin.cancel(id: lowStockNotificationId(medicineId));
+  }
+
+  Future<void> _cancelRemindersOnly(String medicineId) async {
+    for (int timeIndex = 0; timeIndex < _maxScheduleTimes; timeIndex++) {
+      for (
+        int offsetIndex = 0;
+        offsetIndex < _reminderOffsets.length;
+        offsetIndex++
+      ) {
+        final id = reminderNotificationId(medicineId, timeIndex, offsetIndex);
+        await _plugin.cancel(id: id);
+      }
+    }
   }
 
   /// Membatalkan semua notifikasi terjadwal untuk ID obat tertentu.
@@ -186,20 +380,10 @@ class NotificationService {
     // Hapus juga alarm berbunyi milik obat tersebut.
     await _alarmService.cancelForMedicine(medicineId);
 
-    // Sapu setiap slot yang mungkin (maksimum waktu yang didukung × selisih).
-    // Memakai rentang penuh — bukan jumlah waktu obat *saat ini* — memastikan
-    // obat yang diedit menjadi lebih sedikit waktunya tetap terbersihkan
-    // pengingat lamanya.
-    for (int timeIndex = 0; timeIndex < _maxScheduleTimes; timeIndex++) {
-      for (
-        int offsetIndex = 0;
-        offsetIndex < _reminderOffsets.length;
-        offsetIndex++
-      ) {
-        final id = _generateId(medicineId, timeIndex, offsetIndex);
-        await _plugin.cancel(id: id);
-      }
-    }
+    // Sapu setiap slot yang mungkin (maksimum waktu yang didukung × selisih)
+    // beserta notifikasi stok menipisnya.
+    await _cancelRemindersOnly(medicineId);
+    await cancelLowStockNotification(medicineId);
     log(
       'NotificationService: Cancelled all notifications for medicine $medicineId',
     );
@@ -251,57 +435,5 @@ class NotificationService {
     } catch (e) {
       log('NotificationService: rescheduleAll failed: $e');
     }
-  }
-
-  /// Menghasilkan ID notifikasi unik berdasarkan ID obat, indeks waktu, dan
-  /// indeks selisih. Memakai hashCode untuk mengubah ID string menjadi int.
-  int _generateId(String medicineId, int timeIndex, int offsetIndex) {
-    // Sisihkan `slotSpace` id berurutan untuk tiap obat — satu untuk setiap
-    // kombinasi (waktu × selisih) — agar pengingat milik satu obat tidak
-    // pernah bertabrakan.
-    final int slotSpace = _maxScheduleTimes * _reminderOffsets.length;
-    final int slotIndex = timeIndex * _reminderOffsets.length + offsetIndex;
-
-    // Hash-kan id obat menjadi nilai dasar (base), menyebarkan obat-obat ke
-    // seluruh rentang 32-bit positif yang diizinkan untuk id notifikasi Android.
-    // Ini memperluas ruang id ~1300x dibanding %100000 yang lama, sehingga
-    // tabrakan antar-obat (yang bisa diam-diam menimpa pengingat obat lain)
-    // menjadi sangat kecil kemungkinannya.
-    // base * slotSpace + slotIndex dijamin tetap <= 2^31-1 secara konstruksi.
-    final int base = medicineId.hashCode.abs() % (0x7FFFFFFF ~/ slotSpace);
-    return base * slotSpace + slotIndex;
-  }
-
-  /// Menghitung TZDateTime berikutnya untuk [hour]:[minute] dikurangi
-  /// [offsetMinutes]. Jika waktu hasilnya sudah lewat hari ini, mengembalikan
-  /// waktu yang sama untuk besok.
-  tz.TZDateTime _nextInstanceOfTime(int hour, int minute, int offsetMinutes) {
-    final now = tz.TZDateTime.now(tz.local);
-
-    int totalMinutes = hour * 60 + minute - offsetMinutes;
-
-    // Normalkan ke rentang 0-1439 (melewati tengah malam dengan aman)
-    // Dengan ini, 00:10 - 30 menit = -20 -> +1440 = 1420 (23:40)
-    while (totalMinutes < 0) {
-      totalMinutes += 24 * 60;
-    }
-    final adjustedHour = (totalMinutes ~/ 60) % 24;
-    final adjustedMinute = totalMinutes % 60;
-
-    tz.TZDateTime scheduledDate = tz.TZDateTime(
-      tz.local,
-      now.year,
-      now.month,
-      now.day,
-      adjustedHour,
-      adjustedMinute,
-    );
-
-    // Jika waktunya sudah lewat hari ini, jadwalkan untuk besok
-    if (scheduledDate.isBefore(now)) {
-      scheduledDate = scheduledDate.add(const Duration(days: 1));
-    }
-
-    return scheduledDate;
   }
 }

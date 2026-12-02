@@ -1,6 +1,9 @@
 import 'package:aplikasi/models/history_model.dart';
 import 'package:aplikasi/repositories/history_repository.dart';
+import 'package:aplikasi/repositories/medicine_repository.dart';
+import 'package:aplikasi/services/medicine_events.dart';
 import 'package:aplikasi/utils/app_colors.dart';
+import 'package:aplikasi/utils/streak_calculator.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,11 +19,13 @@ class HistoryPage extends StatefulWidget {
 class _HistoryPageState extends State<HistoryPage>
     with SingleTickerProviderStateMixin {
   final HistoryRepository _historyRepo = HistoryRepository();
+  final MedicineRepository _medicineRepo = MedicineRepository();
 
   DateTime _selectedDate = DateTime.now();
   List<HistoryModel> _histories = [];
   bool _isLoading = true;
   int _weeklyAdherence = 0;
+  StreakStats _streakStats = StreakStats.empty;
   CalendarViewMode _viewMode = CalendarViewMode.weekly;
 
   // Untuk navigasi kalender tampilan bulanan
@@ -47,13 +52,42 @@ class _HistoryPageState extends State<HistoryPage>
     );
     _animController.forward();
 
+    medicineDataRevision.addListener(_onMedicineDataChanged);
     _loadHistory();
+    _loadStreak();
   }
 
   @override
   void dispose() {
+    medicineDataRevision.removeListener(_onMedicineDataChanged);
     _animController.dispose();
     super.dispose();
+  }
+
+  void _onMedicineDataChanged() {
+    if (!mounted) return;
+    _loadHistory();
+    _loadStreak();
+  }
+
+  /// Menghitung streak kepatuhan & pencapaian dari riwayat 365 hari terakhir.
+  Future<void> _loadStreak() async {
+    try {
+      final historiesFuture = _historyRepo.getHistoriesSince(
+        DateTime.now().subtract(const Duration(days: 365)),
+      );
+      final medicinesFuture = _medicineRepo.getAllMedicines();
+      final recentHistories = await historiesFuture;
+      final medicines = await medicinesFuture;
+      final stats = StreakCalculator.calculate(
+        histories: recentHistories,
+        medicines: medicines,
+      );
+      if (!mounted) return;
+      setState(() => _streakStats = stats);
+    } catch (_) {
+      // Best-effort: kegagalan memuat streak tidak boleh menghalangi riwayat.
+    }
   }
 
   /// Memuat catatan riwayat sesuai mode tampilan yang sedang aktif.
@@ -200,6 +234,10 @@ class _HistoryPageState extends State<HistoryPage>
           children: [
             // Kartu ringkasan kepatuhan
             _buildAdherenceCard(),
+            const SizedBox(height: 16.0),
+
+            // Kartu streak & pencapaian kepatuhan
+            _buildStreakCard(),
             const SizedBox(height: 24.0),
 
             // Tombol pengalih mode tampilan
@@ -1113,6 +1151,202 @@ class _HistoryPageState extends State<HistoryPage>
                   ),
                 ),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ==========================================
+  // KARTU STREAK & PENCAPAIAN
+  // ==========================================
+
+  Widget _buildStreakCard() {
+    const flameColor = Color(0xFFE65100);
+    final badges = _streakStats.badges.isEmpty
+        ? StreakCalculator.milestones
+              .map(
+                (m) => StreakBadge(
+                  targetDays: m.days,
+                  title: m.title,
+                  subtitle: m.subtitle,
+                  unlocked: false,
+                ),
+              )
+              .toList()
+        : _streakStats.badges;
+    final nextBadge = _streakStats.nextBadge;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16.0),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceWhite,
+        borderRadius: BorderRadius.circular(16.0),
+        border: Border.all(color: AppColors.outlineVariant.withAlpha(50)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(8),
+            blurRadius: 12.0,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36.0,
+                height: 36.0,
+                decoration: BoxDecoration(
+                  color: flameColor.withAlpha(24),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.local_fire_department_rounded,
+                  color: flameColor,
+                  size: 20.0,
+                ),
+              ),
+              const SizedBox(width: 10.0),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Streak & Pencapaian',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15.0,
+                        color: AppColors.textDark,
+                      ),
+                    ),
+                    Text(
+                      nextBadge != null
+                          ? 'Target berikutnya: ${nextBadge.title} (${nextBadge.targetDays} hari)'
+                          : 'Semua lencana kepatuhan telah terbuka!',
+                      style: GoogleFonts.inter(
+                        fontSize: 11.5,
+                        color: AppColors.textGrey,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14.0),
+          Row(
+            children: [
+              Expanded(
+                child: _buildStreakStatTile(
+                  label: 'Saat Ini',
+                  value: '${_streakStats.currentStreak} hari',
+                  color: flameColor,
+                ),
+              ),
+              const SizedBox(width: 8.0),
+              Expanded(
+                child: _buildStreakStatTile(
+                  label: 'Rekor Terbaik',
+                  value: '${_streakStats.longestStreak} hari',
+                  color: AppColors.medicalBlue,
+                ),
+              ),
+              const SizedBox(width: 8.0),
+              Expanded(
+                child: _buildStreakStatTile(
+                  label: 'Total Diminum',
+                  value: '${_streakStats.totalTakenDoses}x',
+                  color: AppColors.wellnessGreen,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14.0),
+          Wrap(
+            spacing: 8.0,
+            runSpacing: 8.0,
+            children: badges.map((badge) {
+              final bgColor = badge.unlocked
+                  ? AppColors.wellnessGreen.withAlpha(22)
+                  : AppColors.backgroundBlue;
+              final borderColor = badge.unlocked
+                  ? AppColors.wellnessGreen.withAlpha(90)
+                  : AppColors.outlineVariant.withAlpha(80);
+              final textColor = badge.unlocked
+                  ? AppColors.wellnessGreen
+                  : AppColors.textGrey.withAlpha(150);
+
+              return Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10.0,
+                  vertical: 6.0,
+                ),
+                decoration: BoxDecoration(
+                  color: bgColor,
+                  borderRadius: BorderRadius.circular(10.0),
+                  border: Border.all(color: borderColor),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      badge.unlocked
+                          ? Icons.emoji_events_rounded
+                          : Icons.lock_outline_rounded,
+                      size: 14.0,
+                      color: textColor,
+                    ),
+                    const SizedBox(width: 5.0),
+                    Text(
+                      '${badge.title} (${badge.targetDays}h)',
+                      style: GoogleFonts.inter(
+                        fontSize: 11.0,
+                        fontWeight: badge.unlocked
+                            ? FontWeight.bold
+                            : FontWeight.w500,
+                        color: textColor,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStreakStatTile({
+    required String label,
+    required String value,
+    required Color color,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 10.0),
+      decoration: BoxDecoration(
+        color: AppColors.backgroundBlue,
+        borderRadius: BorderRadius.circular(12.0),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: GoogleFonts.inter(fontSize: 10.5, color: AppColors.textGrey),
+          ),
+          const SizedBox(height: 2.0),
+          Text(
+            value,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 14.0,
+              fontWeight: FontWeight.bold,
+              color: color,
             ),
           ),
         ],

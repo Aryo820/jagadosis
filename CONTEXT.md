@@ -150,10 +150,10 @@ sequenceDiagram
 | Modul | Fitur |
 |---|---|
 | Auth | Register (+consent), login, lupa password, logout (bersihkan PII + cancel alarm), AuthGate, verifikasi email 2 lapis |
-| Home | Sapaan dan tanggal, kepatuhan harian (progress circle), jadwal terdekat + "Sudah Minum", deteksi missed, rollover harian, pull-to-refresh |
-| Meds | Daftar, tambah/edit (multi-jadwal, sediaan, relasi makan), hapus, toggle notifikasi per obat |
-| Alarm | Layar penuh (PopScope), snooze 5–60 menit, auto-missed 1 menit, pra-pengingat 30/15 menit, reschedule otomatis, nada kustom |
-| History | Mode mingguan/bulanan/tahunan, statistik kepatuhan, navigasi kalender |
+| Home | Sapaan dan tanggal, kepatuhan harian (progress circle, hanya obat aktif hari ini), strip streak, banner stok menipis/habis, jadwal terdekat + "Sudah Minum" (potong stok otomatis), deteksi missed & rollover hormati jadwal fleksibel/durasi, pull-to-refresh |
+| Meds | Daftar (aktif + selesai), tambah/edit (multi-jadwal, jadwal fleksibel, durasi, pelacakan stok, sediaan, relasi makan), isi ulang stok, lencana meta, hapus |
+| Alarm | Layar penuh (PopScope), snooze 5–60 menit, auto-missed 1 menit, pra-pengingat 30/15 menit (hormati jadwal fleksibel & durasi), potong stok otomatis + notif stok menipis/habis, reschedule otomatis, nada kustom |
+| History | Mode mingguan/bulanan/tahunan, statistik kepatuhan, kartu streak & 5 lencana pencapaian, navigasi kalender |
 | Profil | Foto (lokal), data diri (Firestore + cache), kontak darurat (telp/SMS), pengaturan notifikasi, pusat bantuan, legal |
 | Splash | Animasi 4 detik, penanganan khusus kalau app dibuka dari alarm |
 
@@ -162,8 +162,7 @@ sequenceDiagram
 | Item | Keterangan |
 |---|---|
 | Crashlytics / Analytics | Dijadikan metrik di PRD (BO-01, NFR-R02), tapi package-nya belum dipasang |
-| Test | Sudah ada unit test untuk `MedicineModel` (durasi, jadwal fleksibel, stok, backward compat) dan `StreakCalculator` (`test/medicine_schedule_stock_test.dart`, `test/streak_calculator_test.dart`), plus smoke test splash. Belum ada test untuk rollover, `AlarmService`, dan repository |
-| 4 fitur baru (Stok, Durasi, Jadwal Fleksibel, Streak) | **Tahap 1/4 selesai** (model, `StreakCalculator`, `HistoryRepository.getHistoriesSince`, & unit test). Tahap 2–4 (alarm/notif, form/meds UI, home/alarm/history UI) menunggu review & lanjut |
+| Test | Unit & widget test untuk `MedicineModel`, `StreakCalculator`, `AlarmService`/`NotificationService`, `HomePage` schedule/rollover filter, `MedicineFormPage`, plus smoke test splash (total 32 test). Belum ada test untuk repository Firestore |
 | Sinkron cloud untuk kontak darurat & foto | Masih lokal saja, jadi hilang kalau ganti perangkat |
 | Field terstruktur untuk sediaan / relasi makan | Masih digabung di string `dose`. Rawan rusak kalau format string-nya berubah |
 | Fitur premium PRD (laporan PDF, reminder keluarga, wearable) | Baru sebatas rencana (BF-02) |
@@ -200,3 +199,8 @@ firebase deploy --only firestore:rules   # deploy rules
 | 2026-12-02 | Fix: kontak darurat dihapus saat logout (`preference_handler.dart`), sesuai FR-AUTH-04 / NFR-S04 |
 | 2026-12-02 | Tambah `AGENTS.md`: aturan agent untuk baca dan update `CONTEXT.md` |
 | 2026-12-02 | Tahap 1/4 fitur baru: tambah field & logika durasi/jadwal fleksibel/stok di `medicine_model.dart`, `streak_calculator.dart`, `history_repository.dart` (`getHistoriesSince`), + 13 unit test lulus |
+| 2026-12-02 | Upgrade Android build ke Gradle 9.5.0, AGP 9.3.1, Kotlin 2.4.20 (`compilerOptions`), & Java 17 agar cocok dengan Flutter 3.50.1 (`gradle-wrapper.properties`, `settings.gradle.kts`, `app/build.gradle.kts`) |
+| 2026-12-02 | Fix build Android Windows + Flutter 3.50.1: tambah `kotlin.incremental=false` (`android/gradle.properties`), paksa `compileSdk >= 36` untuk subproject plugin lama seperti `file_picker` (`android/build.gradle.kts`), dan pasang Android SDK 36 + NDK 28 di `E:\AndroidSDK`. `flutter build apk --debug` berhasil |
+| 2026-12-02 | Tahap 2/4 fitur baru: penjadwalan alarm & pra-pengingat hormati durasi/jadwal fleksibel/slot selesai, tambah notifikasi stok menipis/habis, & sinkronisasi façade saat resume/konfirmasi (`alarm_service.dart`, `notification_service.dart`, `main.dart`, `alarm_ring_page.dart`, `home_page.dart`, `test/alarm_notification_schedule_test.dart`; 27 test lulus) |
+| 2026-12-02 | Tahap 3/4 fitur baru: UI jadwal fleksibel, durasi pengobatan, & pelacakan stok di `medicine_form_page.dart`; lencana jadwal/durasi/stok, pemisahan obat aktif vs selesai, & dialog isi ulang stok di `medicine_page.dart`; + widget test `test/medicine_form_widget_test.dart` (29 test lulus) |
+| 2026-12-02 | Tahap 4/4 fitur baru selesai: filter obat aktif hari ini & rollover/missed jadwal fleksibel, potong stok otomatis + notif stok menipis/habis, banner stok menipis, strip streak di `home_page.dart`, potong stok & info sisa stok di `alarm_ring_page.dart`, kartu streak & lencana pencapaian di `history_page.dart`, + `test/home_schedule_summary_test.dart` (32 test lulus) |
