@@ -1,0 +1,202 @@
+# CONTEXT — JagaDosis
+
+> Ringkasan project buat dibaca cepat sebelum ngoding. Sumber: `PRD_JagaDosis.md`, `pubspec.yaml`, `firestore.rules`, dan kode di `lib/`.
+> Terakhir diperbarui: 2 Des 2026.
+>
+> **Aturan untuk agent:** setiap selesai mengerjakan sesuatu, update file ini. Perbaiki bagian yang berubah (status fitur, temuan, arsitektur), lalu tambahkan satu baris di bagian **Log perubahan** paling bawah.
+
+## Apa ini
+
+**JagaDosis** adalah aplikasi Flutter (Android + iOS) untuk pengingat minum obat. Fiturnya: alarm layar penuh, pelacakan kepatuhan harian, riwayat konsumsi, dan profil medis. Semua UI berbahasa Indonesia.
+
+- Package Dart: `aplikasi` (import pakai `package:aplikasi/...`)
+- Versi: `1.0.0+6`, Dart SDK `^3.11.5`
+- Firebase project: `jagadosis-cfc6e` (Auth + Firestore). Belum ada Storage, Crashlytics, atau Cloud Functions.
+- Status (menurut PRD): Sprint 1–6 selesai, sekarang tahap QA internal.
+
+## Stack
+
+| Kebutuhan | Package |
+|---|---|
+| Backend | `firebase_core`, `firebase_auth`, `cloud_firestore` |
+| Alarm bunyi jam-H (layar penuh) | `alarm` ^5 |
+| Notifikasi pra-pengingat (30 & 15 menit sebelum) | `flutter_local_notifications`, `timezone`, `flutter_timezone` |
+| Cache lokal | `shared_preferences` |
+| Media | `image_picker` (foto profil), `file_picker` + `audioplayers` (nada alarm kustom) |
+| Lain-lain | `url_launcher` (telp/SMS), `google_fonts`, `intl` (`id_ID`), `path_provider` |
+
+State management: **tidak pakai library**. Pakai `StatefulWidget` + `setState`, ditambah satu `ValueNotifier` global (`medicineDataRevision` di `services/medicine_events.dart`) buat memberi tahu layar kalau data obat berubah dari luar, misalnya dari layar alarm.
+
+## Arsitektur
+
+Berlapis sederhana: **Screens → Services → Repositories → Firebase / SharedPreferences**.
+
+```
+lib/
+├── main.dart                 # init Firebase, notif, reschedule alarm, listener Alarm.ringing → AlarmRingPage
+├── firebase_options.dart     # generated (flutterfire)
+├── database/preference_handler.dart   # wrapper SharedPreferences (static)
+├── models/                   # MedicineModel, HistoryModel, UserProfile (toMap/fromMap manual)
+├── repositories/             # akses Firestore per-uid
+│   ├── medicine_repository.dart       # users/{uid}/medicines
+│   ├── history_repository.dart        # users/{uid}/history
+│   └── user_profile_repository.dart   # users/{uid}
+├── services/
+│   ├── auth_service.dart          # wrapper FirebaseAuth + pesan error Indonesia
+│   ├── profile_service.dart       # sinkron profil Firestore ⇄ cache prefs
+│   ├── notification_service.dart  # FAÇADE: notif pra-pengingat + mendelegasikan ke AlarmService
+│   ├── alarm_service.dart         # alarm one-shot, emulasi harian, snooze, resolveSlot
+│   └── medicine_events.dart       # ValueNotifier revisi data
+├── screens/
+│   ├── splash/ → auth/auth_gate → login | dashboard_page (bottom nav)
+│   ├── home/ (beranda, kepatuhan, jadwal terdekat, rollover & deteksi missed)
+│   ├── meds/ (daftar + form tambah/edit)
+│   ├── history/ (mingguan/bulanan/tahunan)
+│   ├── profile/ (data diri, kontak darurat, notif, nada alarm, bantuan)
+│   ├── alarm/alarm_ring_page.dart (layar penuh, Sudah Minum / Tunda, auto-missed 1 menit)
+│   └── legal/ (privasi, S&K)
+├── extensions/navigator.dart
+└── utils/ (app_colors, email_verification_guard)
+```
+
+```mermaid
+flowchart TD
+    UI["Screens"] --> NS["NotificationService (facade)"]
+    NS --> AS["AlarmService"]
+    UI --> PS["ProfileService"]
+    UI --> AuthS["AuthService"]
+    UI --> MR["MedicineRepository"]
+    UI --> HR["HistoryRepository"]
+    PS --> UPR["UserProfileRepository"]
+    PS --> PH["PreferenceHandler"]
+    AS --> MR
+    MR --> FS[("Firestore")]
+    HR --> FS
+    UPR --> FS
+    AuthS --> FA[("Firebase Auth")]
+    AS --> OS["Alarm native OS"]
+```
+
+### Konvensi penting
+
+- **Repository selalu scoped ke `currentUser.uid`**. Kalau belum login, `_col` bernilai `null`, jadi operasi diam saja atau mengembalikan list kosong.
+- **Tulis ke Firestore pakai timeout 3 detik** (`_commit`). Saat offline, Future tulis baru selesai setelah server ack. Timeout ini bikin UI tetap lanjut karena cache lokal sudah ter-update.
+- **ID dokumen dibuat di sisi app** (`MedicineModel.id`, `HistoryModel.id`).
+- **Status multi-slot disimpan sebagai string CSV** yang sejajar dengan `scheduleTime`. Contoh: `scheduleTime: "08:00, 20:00"` dan `status: "taken, pending"`. Selalu baca lewat `slotStatuses` karena getter itu juga menormalkan data lama yang cuma punya satu token.
+- **`dose` itu string gabungan**, contoh `"500 Tablet • Sesudah Makan • 1x Sehari"`. Bentuk sediaan dan relasi makan **bukan field terpisah** di Firestore. Form mem-parse string ini dan mendukung format lama yang terdiri dari 4 bagian.
+- **ID alarm dibuat deterministik**: `(hash(medicineId) % space + 1) * 8 + timeIndex`, dengan maksimal 8 jadwal per obat. `resolveSlot()` menghitung balik ID ini ke obat dan slotnya.
+- **Jangan panggil `rescheduleAll()` saat ada alarm yang sedang bunyi**, karena fungsi itu memanggil `Alarm.stopAll()`. Guard-nya ada di `main.dart` (startup dan lifecycle resume).
+- Komentar di kode pakai Bahasa Indonesia.
+
+## Alur data ke Firebase
+
+### Struktur Firestore
+
+```
+users/{uid}                    name, email, birthDate, gender, bloodType, allergies,
+                               consentVersion, termsVersion, consentAcceptedAt, updatedAt(serverTimestamp)
+users/{uid}/medicines/{id}     id, medicineName, dose, scheduleTime, status, statusDate(yyyy-MM-dd),
+                               enableNotification(int 0/1), createdAt(ISO),
+                               scheduleType('daily'|'specific_days'|'interval'),
+                               scheduleDays(List<int> 1..7), intervalDays(int),
+                               startDate(yyyy-MM-dd?), endDate(yyyy-MM-dd?),
+                               stock(int?), stockPerDose(int), refillThreshold(int?)
+users/{uid}/history/{id}       id, medicineName, takenAt(ISO string), status('taken'|'missed')
+```
+
+`takenAt` disimpan sebagai string ISO, jadi query rentang tanggal cukup pakai perbandingan string dan index satu field saja, tanpa composite index.
+
+### Security rules (`firestore.rules`)
+
+- Semua akses hanya untuk pemilik data (`request.auth.uid == uid`).
+- `users/{uid}`: `create` boleh walau email belum terverifikasi (dibutuhkan saat registrasi). `update`/`delete` wajib `email_verified`.
+- `medicines` dan `history`: `read` cukup pemilik, `write` wajib pemilik + `email_verified`.
+- Di klien, `EmailVerificationGuard` memblokir UI, dan `AuthService.reloadCurrentUser()` memanggil `getIdToken(true)` supaya klaim `email_verified` di token ikut ter-update.
+
+### Alur utama
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant App
+    participant Auth as Firebase Auth
+    participant FS as Firestore
+    participant OS as Alarm OS
+
+    U->>App: Register
+    App->>Auth: createUser + displayName + sendEmailVerification
+    App->>FS: set users/{uid} (nama, email, consent) merge
+    U->>App: Login
+    App->>Auth: signIn
+    App->>FS: ProfileService.pullIntoCache (users/{uid} -> prefs)
+    App->>OS: NotificationService.rescheduleAll (baca medicines)
+    U->>App: Tambah/Edit obat
+    App->>FS: set medicines/{id}
+    App->>OS: schedule notif 30/15 menit + alarm jam-H
+    OS-->>App: Alarm.ringing -> AlarmRingPage
+    U->>App: Sudah Minum / Tunda / (diam 1 menit = missed)
+    App->>FS: update status slot + add history/{id}
+    App->>OS: jadwalkan ulang slot (besok) / snooze
+    App->>App: notifyMedicineDataChanged()
+```
+
+- **Rollover harian dan deteksi missed** terjadi di `HomePage._rollOverOldStatuses`. Kalau `statusDate` bukan hari ini, slot `pending` yang jamnya sudah lewat dicatat `missed` ke history (pakai timestamp jadwal), lalu semua slot di-reset ke `pending`. Slot yang jamnya lebih awal dari `createdAt` tidak dihitung missed.
+- **Data yang HANYA disimpan lokal di SharedPreferences** (tidak sinkron ke cloud): foto profil (path file), kontak darurat (JSON), pengaturan notifikasi, dan nada alarm.
+
+## Status fitur vs PRD
+
+### ✅ Sudah jadi (ada di kode)
+
+| Modul | Fitur |
+|---|---|
+| Auth | Register (+consent), login, lupa password, logout (bersihkan PII + cancel alarm), AuthGate, verifikasi email 2 lapis |
+| Home | Sapaan dan tanggal, kepatuhan harian (progress circle), jadwal terdekat + "Sudah Minum", deteksi missed, rollover harian, pull-to-refresh |
+| Meds | Daftar, tambah/edit (multi-jadwal, sediaan, relasi makan), hapus, toggle notifikasi per obat |
+| Alarm | Layar penuh (PopScope), snooze 5–60 menit, auto-missed 1 menit, pra-pengingat 30/15 menit, reschedule otomatis, nada kustom |
+| History | Mode mingguan/bulanan/tahunan, statistik kepatuhan, navigasi kalender |
+| Profil | Foto (lokal), data diri (Firestore + cache), kontak darurat (telp/SMS), pengaturan notifikasi, pusat bantuan, legal |
+| Splash | Animasi 4 detik, penanganan khusus kalau app dibuka dari alarm |
+
+### ⏳ Belum jadi / gap
+
+| Item | Keterangan |
+|---|---|
+| Crashlytics / Analytics | Dijadikan metrik di PRD (BO-01, NFR-R02), tapi package-nya belum dipasang |
+| Test | Sudah ada unit test untuk `MedicineModel` (durasi, jadwal fleksibel, stok, backward compat) dan `StreakCalculator` (`test/medicine_schedule_stock_test.dart`, `test/streak_calculator_test.dart`), plus smoke test splash. Belum ada test untuk rollover, `AlarmService`, dan repository |
+| 4 fitur baru (Stok, Durasi, Jadwal Fleksibel, Streak) | **Tahap 1/4 selesai** (model, `StreakCalculator`, `HistoryRepository.getHistoriesSince`, & unit test). Tahap 2–4 (alarm/notif, form/meds UI, home/alarm/history UI) menunggu review & lanjut |
+| Sinkron cloud untuk kontak darurat & foto | Masih lokal saja, jadi hilang kalau ganti perangkat |
+| Field terstruktur untuk sediaan / relasi makan | Masih digabung di string `dose`. Rawan rusak kalau format string-nya berubah |
+| Fitur premium PRD (laporan PDF, reminder keluarga, wearable) | Baru sebatas rencana (BF-02) |
+| Milestone M8–M12 | QA, UAT, store submission, dan launch masih berjalan atau baru direncanakan |
+
+### ⚠️ Temuan saat review
+
+- ~~**Kontak darurat tidak dihapus waktu logout.**~~ ✅ Sudah diperbaiki 2026-12-02: `PreferenceHandler.logOut()` sekarang ikut menghapus `_keyEmergencyContacts`.
+- Hapus obat tidak ikut menghapus history-nya. Ini kemungkinan memang disengaja supaya riwayat tetap ada.
+- `enableNotification` disimpan sebagai int 0/1 (warisan SQLite), bukan bool.
+
+## Perintah umum
+
+```powershell
+flutter pub get
+flutter analyze
+flutter test
+flutter run
+firebase deploy --only firestore:rules   # deploy rules
+```
+
+## File kunci yang dibaca dulu sesuai tugas
+
+- Logika status dosis: `lib/models/medicine_model.dart`, `lib/screens/home/home_page.dart`
+- Alarm: `lib/services/alarm_service.dart`, `lib/services/notification_service.dart`, `lib/screens/alarm/alarm_ring_page.dart`, `lib/main.dart`
+- Data / Firebase: `lib/repositories/*`, `firestore.rules`
+- Auth: `lib/services/auth_service.dart`, `lib/screens/auth/*`, `lib/utils/email_verification_guard.dart`
+
+## Log perubahan
+
+| Tanggal | Perubahan |
+|---|---|
+| 2026-12-02 | `CONTEXT.md` dibuat dari hasil review PRD, `pubspec.yaml`, `firestore.rules`, dan `lib/` |
+| 2026-12-02 | Fix: kontak darurat dihapus saat logout (`preference_handler.dart`), sesuai FR-AUTH-04 / NFR-S04 |
+| 2026-12-02 | Tambah `AGENTS.md`: aturan agent untuk baca dan update `CONTEXT.md` |
+| 2026-12-02 | Tahap 1/4 fitur baru: tambah field & logika durasi/jadwal fleksibel/stok di `medicine_model.dart`, `streak_calculator.dart`, `history_repository.dart` (`getHistoriesSince`), + 13 unit test lulus |

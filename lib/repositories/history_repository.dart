@@ -76,6 +76,15 @@ class HistoryRepository {
     return _rangeQuery(start, end);
   }
 
+  /// Mengambil entri riwayat mulai dari tanggal [start] (hari kalender lokal)
+  /// sampai hari ini (inklusif), diurutkan dari yang terbaru.
+  Future<List<HistoryModel>> getHistoriesSince(DateTime start) {
+    final from = DateTime(start.year, start.month, start.day);
+    final now = DateTime.now();
+    final tomorrow = DateTime(now.year, now.month, now.day + 1);
+    return _rangeQuery(from, tomorrow);
+  }
+
   /// Query rentang setengah-terbuka [start, end) pada teks ISO `takenAt`, diurutkan
   /// dari yang terbaru. Karena syarat rentang dan pengurutan sama-sama memakai field
   /// `takenAt`, Firestore cukup memakai index satu field (tidak perlu composite index).

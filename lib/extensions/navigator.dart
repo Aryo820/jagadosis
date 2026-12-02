@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 extension ExtendedNavigator on BuildContext {
   Future<dynamic> push(Widget page, {String? name}) async {

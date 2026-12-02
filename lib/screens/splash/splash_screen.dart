@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:aplikasi/screens/auth/auth_gate.dart';
-import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -61,6 +61,17 @@ class _SplashScreenState extends State<SplashScreen>
 
   void _navigateToHome() {
     if (!mounted) return;
+    // pushReplacement mengganti route paling ATAS milik navigator, bukan route
+    // splash ini. Bila alarm berbunyi selagi splash tampil (aplikasi dibuka
+    // dari notifikasi alarm layar penuh), AlarmRingPage sudah didorong ke atas
+    // splash — navigasi sekarang justru akan menggantikan layar alarm itu
+    // selagi alarmnya masih berbunyi. Tunggu sampai splash kembali menjadi
+    // route teratas sebelum berpindah.
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) {
+      _timer = Timer(const Duration(seconds: 1), _navigateToHome);
+      return;
+    }
     // Serahkan pengaturan rute ke AuthGate, yang menentukan antara Dashboard
     // atau Login berdasarkan sesi Firebase Auth yang aktif, bukan dari penanda
     // login lokal.
@@ -94,8 +105,12 @@ class _SplashScreenState extends State<SplashScreen>
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              Color(0xFF0F6BD7), // Biru medis lebih terang di bagian atas gradien
-              Color(0xFF003D7C), // Biru medis lebih gelap di bagian bawah gradien
+              Color(
+                0xFF0F6BD7,
+              ), // Biru medis lebih terang di bagian atas gradien
+              Color(
+                0xFF003D7C,
+              ), // Biru medis lebih gelap di bagian bawah gradien
             ],
           ),
         ),

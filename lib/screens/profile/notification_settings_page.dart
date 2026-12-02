@@ -2,14 +2,15 @@ import 'package:aplikasi/database/preference_handler.dart';
 import 'package:aplikasi/screens/profile/alarm_sound_page.dart';
 import 'package:aplikasi/services/notification_service.dart';
 import 'package:aplikasi/utils/app_colors.dart';
-import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
 
 class NotificationSettingsPage extends StatefulWidget {
   const NotificationSettingsPage({super.key});
 
   @override
-  State<NotificationSettingsPage> createState() => _NotificationSettingsPageState();
+  State<NotificationSettingsPage> createState() =>
+      _NotificationSettingsPageState();
 }
 
 class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
@@ -119,7 +120,11 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
         backgroundColor: AppColors.surfaceWhite,
         elevation: 0.5,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textDark, size: 20),
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: AppColors.textDark,
+            size: 20,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -134,11 +139,17 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
               decoration: BoxDecoration(
                 color: AppColors.primaryContainer.withAlpha(40),
                 borderRadius: BorderRadius.circular(16.0),
-                border: Border.all(color: AppColors.primaryContainer.withAlpha(120)),
+                border: Border.all(
+                  color: AppColors.primaryContainer.withAlpha(120),
+                ),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.info_outline_rounded, color: AppColors.medicalBlue, size: 24),
+                  const Icon(
+                    Icons.info_outline_rounded,
+                    color: AppColors.medicalBlue,
+                    size: 24,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
@@ -154,7 +165,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
               ),
             ),
             const SizedBox(height: 24.0),
-            
+
             // Sakelar notifikasi global
             Text(
               'Umum',
@@ -169,7 +180,9 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
               decoration: BoxDecoration(
                 color: AppColors.surfaceWhite,
                 borderRadius: BorderRadius.circular(16.0),
-                border: Border.all(color: AppColors.outlineVariant.withAlpha(50)),
+                border: Border.all(
+                  color: AppColors.outlineVariant.withAlpha(50),
+                ),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withAlpha(5),
@@ -179,7 +192,10 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                 ],
               ),
               child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 6,
+                ),
                 leading: Container(
                   width: 40,
                   height: 40,
@@ -187,7 +203,10 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                     color: AppColors.medicalBlue.withAlpha(20),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.notifications_active_outlined, color: AppColors.medicalBlue),
+                  child: const Icon(
+                    Icons.notifications_active_outlined,
+                    color: AppColors.medicalBlue,
+                  ),
                 ),
                 title: Text(
                   'Aktifkan Pengingat',
@@ -199,7 +218,10 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                 ),
                 subtitle: Text(
                   'Dapatkan notifikasi alarm jadwal obat',
-                  style: GoogleFonts.inter(color: AppColors.textGrey, fontSize: 12),
+                  style: GoogleFonts.inter(
+                    color: AppColors.textGrey,
+                    fontSize: 12,
+                  ),
                 ),
                 trailing: Switch.adaptive(
                   value: _globalEnabled,
@@ -232,7 +254,9 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                       decoration: BoxDecoration(
                         color: AppColors.surfaceWhite,
                         borderRadius: BorderRadius.circular(16.0),
-                        border: Border.all(color: AppColors.outlineVariant.withAlpha(50)),
+                        border: Border.all(
+                          color: AppColors.outlineVariant.withAlpha(50),
+                        ),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withAlpha(5),
@@ -245,7 +269,10 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                         children: [
                           // Sakelar suara
                           ListTile(
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 4,
+                            ),
                             leading: Container(
                               width: 40,
                               height: 40,
@@ -253,7 +280,10 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                                 color: AppColors.wellnessGreen.withAlpha(20),
                                 shape: BoxShape.circle,
                               ),
-                              child: const Icon(Icons.volume_up_outlined, color: AppColors.wellnessGreen),
+                              child: const Icon(
+                                Icons.volume_up_outlined,
+                                color: AppColors.wellnessGreen,
+                              ),
                             ),
                             title: Text(
                               'Suara Alarm',
@@ -269,10 +299,18 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                               onChanged: _updateSound,
                             ),
                           ),
-                          const Divider(height: 1, indent: 20, endIndent: 20, color: Color(0xFFF1F3F9)),
+                          const Divider(
+                            height: 1,
+                            indent: 20,
+                            endIndent: 20,
+                            color: Color(0xFFF1F3F9),
+                          ),
                           // Sakelar getaran
                           ListTile(
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 4,
+                            ),
                             leading: Container(
                               width: 40,
                               height: 40,
@@ -280,7 +318,10 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                                 color: Colors.orange.withAlpha(20),
                                 shape: BoxShape.circle,
                               ),
-                              child: const Icon(Icons.vibration_rounded, color: Colors.orange),
+                              child: const Icon(
+                                Icons.vibration_rounded,
+                                color: Colors.orange,
+                              ),
                             ),
                             title: Text(
                               'Getaran',
@@ -296,10 +337,18 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                               onChanged: _updateVibration,
                             ),
                           ),
-                          const Divider(height: 1, indent: 20, endIndent: 20, color: Color(0xFFF1F3F9)),
+                          const Divider(
+                            height: 1,
+                            indent: 20,
+                            endIndent: 20,
+                            color: Color(0xFFF1F3F9),
+                          ),
                           // Pemilih nada dering
                           ListTile(
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 4,
+                            ),
                             onTap: _openSoundPicker,
                             leading: Container(
                               width: 40,
@@ -308,7 +357,10 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                                 color: AppColors.medicalBlue.withAlpha(20),
                                 shape: BoxShape.circle,
                               ),
-                              child: const Icon(Icons.music_note_rounded, color: AppColors.medicalBlue),
+                              child: const Icon(
+                                Icons.music_note_rounded,
+                                color: AppColors.medicalBlue,
+                              ),
                             ),
                             title: Text(
                               'Nada Dering',
@@ -322,9 +374,15 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                               _alarmSoundName,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.inter(color: AppColors.textGrey, fontSize: 12),
+                              style: GoogleFonts.inter(
+                                color: AppColors.textGrey,
+                                fontSize: 12,
+                              ),
                             ),
-                            trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textGrey),
+                            trailing: const Icon(
+                              Icons.chevron_right_rounded,
+                              color: AppColors.textGrey,
+                            ),
                           ),
                         ],
                       ),
@@ -342,11 +400,16 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                     ),
                     const SizedBox(height: 12.0),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 12,
+                      ),
                       decoration: BoxDecoration(
                         color: AppColors.surfaceWhite,
                         borderRadius: BorderRadius.circular(16.0),
-                        border: Border.all(color: AppColors.outlineVariant.withAlpha(50)),
+                        border: Border.all(
+                          color: AppColors.outlineVariant.withAlpha(50),
+                        ),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withAlpha(5),
@@ -368,12 +431,16 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                                     color: Colors.purple.withAlpha(20),
                                     shape: BoxShape.circle,
                                   ),
-                                  child: const Icon(Icons.snooze_rounded, color: Colors.purple),
+                                  child: const Icon(
+                                    Icons.snooze_rounded,
+                                    color: Colors.purple,
+                                  ),
                                 ),
                                 const SizedBox(width: 16),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         'Jeda Pengingat',
@@ -385,7 +452,10 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                                       ),
                                       Text(
                                         'Ulangi alarm jika belum diminum',
-                                        style: GoogleFonts.inter(color: AppColors.textGrey, fontSize: 12),
+                                        style: GoogleFonts.inter(
+                                          color: AppColors.textGrey,
+                                          fontSize: 12,
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -396,7 +466,10 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                           DropdownButton<int>(
                             value: _snoozeMinutes,
                             underline: const SizedBox(),
-                            icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.textGrey),
+                            icon: const Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              color: AppColors.textGrey,
+                            ),
                             dropdownColor: AppColors.surfaceWhite,
                             style: GoogleFonts.inter(
                               color: AppColors.medicalBlue,

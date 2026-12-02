@@ -3,8 +3,8 @@ import 'package:aplikasi/screens/home/home_page.dart';
 import 'package:aplikasi/screens/meds/medicine_page.dart';
 import 'package:aplikasi/screens/profile/profile_page.dart';
 import 'package:aplikasi/utils/app_colors.dart';
-import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});

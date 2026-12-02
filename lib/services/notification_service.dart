@@ -220,6 +220,10 @@ class NotificationService {
   /// Sebaiknya dipanggil saat aplikasi dimulai.
   Future<void> rescheduleAll() async {
     await _plugin.cancelAll();
+    // Potret alarm tunda (snooze) yang masih menunggu sebelum disapu, supaya
+    // bisa dipulihkan setelah jadwal baru terpasang — tanpa ini, membuka
+    // aplikasi setelah menekan Tunda akan menghapus alarm tundanya.
+    final pendingAlarms = await _alarmService.snapshotPendingAlarms();
     // Bersihkan alarm berbunyi yang usang; perulangan di bawah mengaktifkannya
     // kembali per obat lewat scheduleForMedicine (yang mendelegasikan ke AlarmService).
     await _alarmService.cancelAll();
@@ -237,6 +241,8 @@ class NotificationService {
         // dan global, jadi tidak perlu memeriksa enableNotification lagi di sini.
         await scheduleForMedicine(medicine);
       }
+
+      await _alarmService.restoreSnoozedAlarms(pendingAlarms, medicines);
 
       log(
         'NotificationService: Rescheduled notifications for '

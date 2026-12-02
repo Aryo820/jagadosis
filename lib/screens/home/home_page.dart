@@ -3,12 +3,13 @@ import 'package:aplikasi/models/history_model.dart';
 import 'package:aplikasi/models/medicine_model.dart';
 import 'package:aplikasi/repositories/history_repository.dart';
 import 'package:aplikasi/repositories/medicine_repository.dart';
+import 'package:aplikasi/services/alarm_service.dart';
 import 'package:aplikasi/services/auth_service.dart';
 import 'package:aplikasi/services/medicine_events.dart';
 import 'package:aplikasi/utils/app_colors.dart';
 import 'package:aplikasi/utils/email_verification_guard.dart';
-import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Satu jadwal dosis: satu obat pada salah satu jam terjadwalnya.
 /// Obat yang diminum dua kali sehari menghasilkan dua [_DoseSlot], masing-masing
@@ -325,7 +326,13 @@ class _HomePageState extends State<HomePage> {
     );
     await _historyRepo.addHistory(history);
 
-    // 3. Muat ulang tampilan
+    // 3. Pasang ulang alarm obat ini dengan status terbaru. Tanpa ini, dosis
+    // yang dikonfirmasi lebih awal (mis. jam 07:50 untuk jadwal 08:00) tetap
+    // membunyikan alarm pada jam 08:00 — AlarmService melewatkan slot non-
+    // pending hari ini dan langsung memasang untuk besok.
+    await AlarmService().scheduleForMedicine(updatedMed);
+
+    // 4. Muat ulang tampilan
     await _loadData();
 
     if (!mounted) return;

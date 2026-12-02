@@ -5,7 +5,7 @@ import 'package:aplikasi/screens/auth/login_page.dart';
 import 'package:aplikasi/screens/dashboard_page.dart';
 import 'package:aplikasi/utils/app_colors.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Mengarahkan pengguna antara bagian aplikasi yang sudah login dan yang belum,
 /// dengan Firebase Auth sebagai satu-satunya sumber kebenaran status login.

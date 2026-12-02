@@ -12,8 +12,8 @@ import 'package:aplikasi/services/notification_service.dart';
 import 'package:aplikasi/utils/app_colors.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Navigator key global agar layar alarm berbunyi bisa ditampilkan dari
 /// listener Alarm.ringing di level teratas, tanpa bergantung pada rute yang
@@ -78,17 +78,31 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     // Saat sebuah alarm berbunyi, tampilkan UI alarm layar penuh. Memakai
     // navigator key global agar tetap berfungsi apa pun layar yang sedang aktif
     // (atau jika aplikasi dibuka dari intent layar penuh milik alarm).
-    _ringSubscription = Alarm.ringing.listen((alarmSet) {
-      for (final settings in alarmSet.alarms) {
-        if (_ringingIds.contains(settings.id)) continue;
-        navigatorKey.currentState?.push(
-          MaterialPageRoute(
-            builder: (_) => AlarmRingPage(settings: settings),
-          ),
-        );
-      }
-      _ringingIds = alarmSet.alarms.map((a) => a.id).toSet();
-    });
+    _ringSubscription = Alarm.ringing.listen(_onRinging);
+  }
+
+  /// Menangani pancaran stream Alarm.ringing. Dipisah agar bisa dicoba ulang:
+  /// pada cold start dari intent alarm layar penuh, stream bisa memancarkan
+  /// alarm SEBELUM MaterialApp selesai membangun navigator — saat itu
+  /// navigatorKey.currentState masih null. Versi lama tetap mengisi _ringingIds
+  /// pada kondisi itu, sehingga alarm dianggap sudah ditangani dan layar alarm
+  /// tidak pernah muncul. Sekarang kita tunda ke frame berikutnya sampai
+  /// navigator siap.
+  void _onRinging(dynamic alarmSet) {
+    final nav = navigatorKey.currentState;
+    if (nav == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _onRinging(alarmSet);
+      });
+      return;
+    }
+    for (final settings in alarmSet.alarms) {
+      if (_ringingIds.contains(settings.id)) continue;
+      nav.push(
+        MaterialPageRoute(builder: (_) => AlarmRingPage(settings: settings)),
+      );
+    }
+    _ringingIds = Set<int>.from(alarmSet.alarms.map((a) => a.id));
   }
 
   @override

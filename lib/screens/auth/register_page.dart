@@ -6,8 +6,8 @@ import 'package:aplikasi/services/profile_service.dart';
 import 'package:aplikasi/utils/app_colors.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -30,12 +30,10 @@ class _RegisterPageState extends State<RegisterPage> {
 
   // Disimpan sebagai field kelas (bukan dibuat langsung di dalam build) agar
   // bisa di-dispose dengan benar dan tidak dibuat ulang setiap kali setState.
-  late final TapGestureRecognizer _policyTapRecognizer =
-      TapGestureRecognizer()
-        ..onTap = () => context.push(const PrivacyPolicyPage());
-  late final TapGestureRecognizer _termsTapRecognizer =
-      TapGestureRecognizer()
-        ..onTap = () => context.push(const TermsAndConditionsPage());
+  late final TapGestureRecognizer _policyTapRecognizer = TapGestureRecognizer()
+    ..onTap = () => context.push(const PrivacyPolicyPage());
+  late final TapGestureRecognizer _termsTapRecognizer = TapGestureRecognizer()
+    ..onTap = () => context.push(const TermsAndConditionsPage());
 
   void register() async {
     if (!_formKey.currentState!.validate()) return;

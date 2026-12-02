@@ -128,6 +128,9 @@ class PreferenceHandler {
     await _prefs.remove(_keyUserGender);
     await _prefs.remove(_keyUserBloodType);
     await _prefs.remove(_keyUserAllergies);
+    // Kontak darurat hanya tersimpan lokal (belum ada salinan di Firestore),
+    // jadi ikut terhapus saat logout agar tidak terlihat oleh akun berikutnya.
+    await _prefs.remove(_keyEmergencyContacts);
 
     // Pengaturan notifikasi (global/suara/getar/snooze) adalah preferensi tingkat
     // perangkat, bukan data per pengguna, jadi sengaja dibiarkan tetap tersimpan.

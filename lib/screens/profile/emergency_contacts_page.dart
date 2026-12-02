@@ -1,9 +1,10 @@
 import 'dart:convert';
+
 import 'package:aplikasi/database/preference_handler.dart';
 import 'package:aplikasi/utils/app_colors.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class EmergencyContact {
@@ -20,12 +21,7 @@ class EmergencyContact {
   });
 
   Map<String, dynamic> toMap() {
-    return {
-      'id': id,
-      'name': name,
-      'relation': relation,
-      'phone': phone,
-    };
+    return {'id': id, 'name': name, 'relation': relation, 'phone': phone};
   }
 
   factory EmergencyContact.fromMap(Map<String, dynamic> map) {
@@ -59,7 +55,9 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
     try {
       final List<dynamic> decoded = jsonDecode(jsonStr);
       setState(() {
-        _contacts = decoded.map((item) => EmergencyContact.fromMap(item)).toList();
+        _contacts = decoded
+            .map((item) => EmergencyContact.fromMap(item))
+            .toList();
       });
     } catch (e) {
       setState(() {
@@ -69,16 +67,15 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
   }
 
   Future<void> _saveContacts() async {
-    final List<Map<String, dynamic>> mapped = _contacts.map((c) => c.toMap()).toList();
+    final List<Map<String, dynamic>> mapped = _contacts
+        .map((c) => c.toMap())
+        .toList();
     final jsonStr = jsonEncode(mapped);
     await PreferenceHandler.saveEmergencyContacts(jsonStr);
   }
 
   void _callNumber(String phoneNumber) async {
-    final Uri launchUri = Uri(
-      scheme: 'tel',
-      path: phoneNumber,
-    );
+    final Uri launchUri = Uri(scheme: 'tel', path: phoneNumber);
     try {
       if (await canLaunchUrl(launchUri)) {
         await launchUrl(launchUri);
@@ -109,9 +106,11 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
   void _showContactDialog({EmergencyContact? contact}) {
     final isEdit = contact != null;
     final nameController = TextEditingController(text: contact?.name ?? '');
-    final relationController = TextEditingController(text: contact?.relation ?? '');
+    final relationController = TextEditingController(
+      text: contact?.relation ?? '',
+    );
     final phoneController = TextEditingController(text: contact?.phone ?? '');
-    
+
     showDialog(
       context: context,
       builder: (context) {
@@ -133,20 +132,29 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
                 TextField(
                   controller: nameController,
                   style: GoogleFonts.inter(color: AppColors.textDark),
-                  decoration: _buildInputDecoration(label: 'Nama Lengkap', icon: Icons.person_outline_rounded),
+                  decoration: _buildInputDecoration(
+                    label: 'Nama Lengkap',
+                    icon: Icons.person_outline_rounded,
+                  ),
                 ),
                 const SizedBox(height: 16),
                 TextField(
                   controller: relationController,
                   style: GoogleFonts.inter(color: AppColors.textDark),
-                  decoration: _buildInputDecoration(label: 'Hubungan (misal: Ibu, Dokter)', icon: Icons.people_outline_rounded),
+                  decoration: _buildInputDecoration(
+                    label: 'Hubungan (misal: Ibu, Dokter)',
+                    icon: Icons.people_outline_rounded,
+                  ),
                 ),
                 const SizedBox(height: 16),
                 TextField(
                   controller: phoneController,
                   keyboardType: TextInputType.phone,
                   style: GoogleFonts.inter(color: AppColors.textDark),
-                  decoration: _buildInputDecoration(label: 'Nomor Telepon', icon: Icons.phone_android_rounded),
+                  decoration: _buildInputDecoration(
+                    label: 'Nomor Telepon',
+                    icon: Icons.phone_android_rounded,
+                  ),
                 ),
               ],
             ),
@@ -156,7 +164,10 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
               onPressed: () => Navigator.pop(context),
               child: Text(
                 'Batal',
-                style: GoogleFonts.inter(color: AppColors.textGrey, fontWeight: FontWeight.w600),
+                style: GoogleFonts.inter(
+                  color: AppColors.textGrey,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
             ElevatedButton(
@@ -168,7 +179,10 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
                 if (name.isEmpty || relation.isEmpty || phone.isEmpty) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text('Semua bidang harus diisi', style: GoogleFonts.inter()),
+                      content: Text(
+                        'Semua bidang harus diisi',
+                        style: GoogleFonts.inter(),
+                      ),
                       backgroundColor: const Color(0xFFEB5757),
                     ),
                   );
@@ -177,7 +191,9 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
 
                 setState(() {
                   if (isEdit) {
-                    final index = _contacts.indexWhere((c) => c.id == contact.id);
+                    final index = _contacts.indexWhere(
+                      (c) => c.id == contact.id,
+                    );
                     if (index != -1) {
                       _contacts[index] = EmergencyContact(
                         id: contact.id,
@@ -241,7 +257,11 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
         backgroundColor: AppColors.surfaceWhite,
         elevation: 0.5,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textDark, size: 20),
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: AppColors.textDark,
+            size: 20,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -318,10 +338,13 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
 
   Widget _buildContactCard(EmergencyContact contact) {
     // Tentukan warna berdasarkan jenis hubungan kontak
-    final isMedical = contact.relation.toLowerCase().contains('dok') || 
-                      contact.relation.toLowerCase().contains('rs') || 
-                      contact.relation.toLowerCase().contains('sakit');
-    final badgeColor = isMedical ? AppColors.wellnessGreen : const Color(0xFFEB5757);
+    final isMedical =
+        contact.relation.toLowerCase().contains('dok') ||
+        contact.relation.toLowerCase().contains('rs') ||
+        contact.relation.toLowerCase().contains('sakit');
+    final badgeColor = isMedical
+        ? AppColors.wellnessGreen
+        : const Color(0xFFEB5757);
 
     return Container(
       decoration: BoxDecoration(
@@ -381,7 +404,10 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
                       const SizedBox(width: 8),
                       // Label/badge hubungan
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: badgeColor.withAlpha(25),
                           borderRadius: BorderRadius.circular(6),
@@ -415,14 +441,22 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
                 // Tombol panggil
                 IconButton(
                   onPressed: () => _callNumber(contact.phone),
-                  icon: const Icon(Icons.phone_in_talk_rounded, color: AppColors.medicalBlue),
+                  icon: const Icon(
+                    Icons.phone_in_talk_rounded,
+                    color: AppColors.medicalBlue,
+                  ),
                   tooltip: 'Hubungi',
                 ),
                 // Menu (Ubah/Hapus)
                 PopupMenuButton<String>(
                   color: AppColors.surfaceWhite,
-                  icon: const Icon(Icons.more_vert_rounded, color: AppColors.textGrey),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  icon: const Icon(
+                    Icons.more_vert_rounded,
+                    color: AppColors.textGrey,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                   onSelected: (value) {
                     if (value == 'edit') {
                       _showContactDialog(contact: contact);
@@ -435,7 +469,11 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
                       value: 'edit',
                       child: Row(
                         children: [
-                          const Icon(Icons.edit_rounded, size: 18, color: AppColors.textGrey),
+                          const Icon(
+                            Icons.edit_rounded,
+                            size: 18,
+                            color: AppColors.textGrey,
+                          ),
                           const SizedBox(width: 8),
                           Text('Ubah', style: GoogleFonts.inter(fontSize: 13)),
                         ],
@@ -445,9 +483,19 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
                       value: 'delete',
                       child: Row(
                         children: [
-                          const Icon(Icons.delete_outline_rounded, size: 18, color: Color(0xFFEB5757)),
+                          const Icon(
+                            Icons.delete_outline_rounded,
+                            size: 18,
+                            color: Color(0xFFEB5757),
+                          ),
                           const SizedBox(width: 8),
-                          Text('Hapus', style: GoogleFonts.inter(fontSize: 13, color: const Color(0xFFEB5757))),
+                          Text(
+                            'Hapus',
+                            style: GoogleFonts.inter(
+                              fontSize: 13,
+                              color: const Color(0xFFEB5757),
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -478,10 +526,7 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
           ),
           content: Text(
             'Apakah Anda yakin ingin menghapus ${contact.name} dari daftar kontak darurat?',
-            style: GoogleFonts.inter(
-              color: AppColors.textGrey,
-              fontSize: 14,
-            ),
+            style: GoogleFonts.inter(color: AppColors.textGrey, fontSize: 14),
           ),
           actions: [
             TextButton(

@@ -47,6 +47,14 @@ class AlarmService {
     if (!medicine.enableNotification) return;
     if (!PreferenceHandler.notificationGlobal) return;
 
+    // Status slot hari ini (bila statusnya memang milik hari ini). Dipakai agar
+    // slot yang sudah dikonfirmasi taken/missed tidak berbunyi lagi hari ini —
+    // misalnya pengguna menandai "sudah diminum" dari beranda pukul 07:50 untuk
+    // dosis 08:00: tanpa ini alarm 08:00 tetap berbunyi.
+    final List<String>? todayStatuses = medicine.isStatusForToday
+        ? medicine.slotStatuses
+        : null;
+
     final times = medicine.scheduleTimes;
     for (int timeIndex = 0; timeIndex < times.length; timeIndex++) {
       final parts = times[timeIndex].split(':');
@@ -56,7 +64,13 @@ class AlarmService {
       if (hour == null || minute == null) continue;
 
       final id = _generateId(medicine.id, timeIndex);
-      final when = _nextOccurrence(hour, minute);
+      var when = _nextOccurrence(hour, minute);
+      if (todayStatuses != null &&
+          timeIndex < todayStatuses.length &&
+          todayStatuses[timeIndex] != 'pending' &&
+          _isToday(when)) {
+        when = when.add(const Duration(days: 1));
+      }
       final timeLabel =
           '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
 
@@ -170,15 +184,73 @@ class AlarmService {
   /// dimulai, setelah login, dan setelah sebuah alarm dimatikan, di mana error
   /// yang tak tertangani bisa merusak proses buka aplikasi atau alur alarm.
   Future<void> rescheduleAll() async {
+    final pendingBefore = await snapshotPendingAlarms();
     await Alarm.stopAll();
     try {
       final medicines = await MedicineRepository().getAllMedicines();
       for (final medicine in medicines) {
         await scheduleForMedicine(medicine);
       }
+      await restoreSnoozedAlarms(pendingBefore, medicines);
       log('AlarmService: Rescheduled alarms for ${medicines.length} medicines');
     } catch (e) {
       log('AlarmService: rescheduleAll failed: $e');
+    }
+  }
+
+  /// Memotret alarm yang masih menunggu sebelum proses stopAll/penjadwalan
+  /// ulang, supaya alarm tunda (snooze) bisa dipulihkan sesudahnya. Tidak pernah
+  /// melempar error.
+  Future<List<AlarmSettings>> snapshotPendingAlarms() async {
+    try {
+      return await Alarm.getAlarms();
+    } catch (e) {
+      log('AlarmService: snapshotPendingAlarms failed: $e');
+      return const [];
+    }
+  }
+
+  /// Memulihkan alarm tunda yang tersapu oleh stopAll pada penjadwalan ulang.
+  /// Alarm tunda dikenali dari: id-nya baru saja dijadwalkan ulang, waktunya
+  /// masih di depan tetapi LEBIH AWAL dari jadwal baru, dan jam-menitnya tidak
+  /// sama dengan jam slot (waktu snooze = sekarang + jeda, bukan jam jadwal).
+  /// Slot yang statusnya sudah bukan 'pending' hari ini dilewati agar dosis
+  /// yang sudah dikonfirmasi tidak berbunyi lagi.
+  Future<void> restoreSnoozedAlarms(
+    List<AlarmSettings> before,
+    List<MedicineModel> medicines,
+  ) async {
+    final now = DateTime.now();
+    for (final old in before) {
+      if (!old.dateTime.isAfter(now)) continue;
+
+      try {
+        final current = await Alarm.getAlarm(old.id);
+        if (current == null) continue; // Obat/slot-nya sudah tidak ada.
+        if (!old.dateTime.isBefore(current.dateTime)) continue;
+        final sameTimeOfDay = old.dateTime.hour == current.dateTime.hour &&
+            old.dateTime.minute == current.dateTime.minute;
+        if (sameTimeOfDay) continue; // Alarm jadwal biasa, bukan tunda.
+
+        final timeIndex = old.id % _maxScheduleTimes;
+        final owner = medicines.where(
+          (m) => _generateId(m.id, timeIndex) == old.id,
+        );
+        if (owner.isNotEmpty) {
+          final m = owner.first;
+          final statuses = m.slotStatuses;
+          if (m.isStatusForToday &&
+              timeIndex < statuses.length &&
+              statuses[timeIndex] != 'pending') {
+            continue;
+          }
+        }
+
+        await Alarm.set(alarmSettings: _withDateTime(current, old.dateTime));
+        log('AlarmService: Restored snoozed alarm id=${old.id} at ${old.dateTime}');
+      } catch (e) {
+        log('AlarmService: restoreSnoozedAlarms failed for id=${old.id}: $e');
+      }
     }
   }
 
@@ -193,12 +265,23 @@ class AlarmService {
     return when;
   }
 
+  /// Bernilai true bila [when] jatuh pada hari kalender yang sama dengan hari ini.
+  bool _isToday(DateTime when) {
+    final now = DateTime.now();
+    return when.year == now.year &&
+        when.month == now.month &&
+        when.day == now.day;
+  }
+
   /// Id alarm yang deterministik dan tahan-tabrakan, dibentuk dari id obat + slot
   /// waktu. Idenya sama seperti NotificationService._generateId, tetapi satu id
   /// per (obat, waktu) karena alarm berbunyi tidak punya varian per-selisih.
+  ///
+  /// Base minimal 1: plugin alarm menolak id 0/-1, dan base 0 dengan timeIndex 0
+  /// akan menghasilkan id 0.
   int _generateId(String medicineId, int timeIndex) {
-    final int base =
-        medicineId.hashCode.abs() % (0x7FFFFFFF ~/ _maxScheduleTimes);
+    final int space = 0x7FFFFFFF ~/ _maxScheduleTimes;
+    final int base = 1 + (medicineId.hashCode.abs() % (space - 1));
     return base * _maxScheduleTimes + timeIndex;
   }
 

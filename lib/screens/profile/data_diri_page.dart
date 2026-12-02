@@ -2,8 +2,8 @@ import 'package:aplikasi/database/preference_handler.dart';
 import 'package:aplikasi/models/user_profile_model.dart';
 import 'package:aplikasi/services/profile_service.dart';
 import 'package:aplikasi/utils/app_colors.dart';
-import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
 
 class DataDiriPage extends StatefulWidget {
   const DataDiriPage({super.key});
@@ -14,11 +14,11 @@ class DataDiriPage extends StatefulWidget {
 
 class _DataDiriPageState extends State<DataDiriPage> {
   final _formKey = GlobalKey<FormState>();
-  
+
   late TextEditingController _nameController;
   late TextEditingController _birthDateController;
   late TextEditingController _allergiesController;
-  
+
   final ProfileService _profileService = ProfileService();
   bool _isSaving = false;
 
@@ -32,14 +32,18 @@ class _DataDiriPageState extends State<DataDiriPage> {
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: PreferenceHandler.userName);
-    _birthDateController = TextEditingController(text: PreferenceHandler.userBirthDate);
-    _allergiesController = TextEditingController(text: PreferenceHandler.userAllergies);
-    
+    _birthDateController = TextEditingController(
+      text: PreferenceHandler.userBirthDate,
+    );
+    _allergiesController = TextEditingController(
+      text: PreferenceHandler.userAllergies,
+    );
+
     final savedGender = PreferenceHandler.userGender;
     if (_genders.contains(savedGender)) {
       _selectedGender = savedGender;
     }
-    
+
     final savedBlood = PreferenceHandler.userBloodType;
     if (_bloodTypes.contains(savedBlood)) {
       _selectedBloodType = savedBlood;
@@ -75,7 +79,8 @@ class _DataDiriPageState extends State<DataDiriPage> {
     );
     if (picked != null && mounted) {
       setState(() {
-        _birthDateController.text = "${picked.day.toString().padLeft(2, '0')}-${picked.month.toString().padLeft(2, '0')}-${picked.year}";
+        _birthDateController.text =
+            "${picked.day.toString().padLeft(2, '0')}-${picked.month.toString().padLeft(2, '0')}-${picked.year}";
       });
     }
   }
@@ -112,7 +117,10 @@ class _DataDiriPageState extends State<DataDiriPage> {
           ),
         ),
       );
-      Navigator.pop(context, true); // Kembalikan true agar halaman profil memperbarui nama
+      Navigator.pop(
+        context,
+        true,
+      ); // Kembalikan true agar halaman profil memperbarui nama
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -148,7 +156,11 @@ class _DataDiriPageState extends State<DataDiriPage> {
         backgroundColor: AppColors.surfaceWhite,
         elevation: 0.5,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textDark, size: 20),
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: AppColors.textDark,
+            size: 20,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -172,7 +184,9 @@ class _DataDiriPageState extends State<DataDiriPage> {
                 decoration: BoxDecoration(
                   color: AppColors.surfaceWhite,
                   borderRadius: BorderRadius.circular(16.0),
-                  border: Border.all(color: AppColors.outlineVariant.withAlpha(50)),
+                  border: Border.all(
+                    color: AppColors.outlineVariant.withAlpha(50),
+                  ),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withAlpha(5),
@@ -204,7 +218,9 @@ class _DataDiriPageState extends State<DataDiriPage> {
                     TextFormField(
                       initialValue: PreferenceHandler.userEmail,
                       enabled: false,
-                      style: GoogleFonts.inter(color: AppColors.textGrey.withAlpha(150)),
+                      style: GoogleFonts.inter(
+                        color: AppColors.textGrey.withAlpha(150),
+                      ),
                       decoration: _buildInputDecoration(
                         label: 'Alamat Email',
                         icon: Icons.email_outlined,
@@ -221,15 +237,23 @@ class _DataDiriPageState extends State<DataDiriPage> {
                       decoration: _buildInputDecoration(
                         label: 'Tanggal Lahir',
                         icon: Icons.calendar_month_outlined,
-                        suffixIcon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.textGrey),
+                        suffixIcon: const Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          color: AppColors.textGrey,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 16.0),
                     // Jenis Kelamin
                     DropdownButtonFormField<String>(
-                      initialValue: _selectedGender.isEmpty ? null : _selectedGender,
+                      initialValue: _selectedGender.isEmpty
+                          ? null
+                          : _selectedGender,
                       dropdownColor: AppColors.surfaceWhite,
-                      style: GoogleFonts.inter(color: AppColors.textDark, fontSize: 14),
+                      style: GoogleFonts.inter(
+                        color: AppColors.textDark,
+                        fontSize: 14,
+                      ),
                       decoration: _buildInputDecoration(
                         label: 'Jenis Kelamin',
                         icon: Icons.wc_rounded,
@@ -263,7 +287,9 @@ class _DataDiriPageState extends State<DataDiriPage> {
                 decoration: BoxDecoration(
                   color: AppColors.surfaceWhite,
                   borderRadius: BorderRadius.circular(16.0),
-                  border: Border.all(color: AppColors.outlineVariant.withAlpha(50)),
+                  border: Border.all(
+                    color: AppColors.outlineVariant.withAlpha(50),
+                  ),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withAlpha(5),
@@ -277,9 +303,14 @@ class _DataDiriPageState extends State<DataDiriPage> {
                   children: [
                     // Golongan Darah
                     DropdownButtonFormField<String>(
-                      initialValue: _selectedBloodType.isEmpty ? null : _selectedBloodType,
+                      initialValue: _selectedBloodType.isEmpty
+                          ? null
+                          : _selectedBloodType,
                       dropdownColor: AppColors.surfaceWhite,
-                      style: GoogleFonts.inter(color: AppColors.textDark, fontSize: 14),
+                      style: GoogleFonts.inter(
+                        color: AppColors.textDark,
+                        fontSize: 14,
+                      ),
                       decoration: _buildInputDecoration(
                         label: 'Golongan Darah',
                         icon: Icons.bloodtype_outlined,

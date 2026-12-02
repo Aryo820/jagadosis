@@ -4,8 +4,8 @@ import 'package:aplikasi/screens/meds/medicine_form_page.dart';
 import 'package:aplikasi/services/notification_service.dart';
 import 'package:aplikasi/utils/app_colors.dart';
 import 'package:aplikasi/utils/email_verification_guard.dart';
-import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
 
 class MedsPage extends StatefulWidget {
   const MedsPage({super.key});
@@ -112,18 +112,25 @@ class _MedsPageState extends State<MedsPage> {
 
                 final dosage = parts.isNotEmpty ? parts[0] : medicine.dose;
                 final form = isOldFormat ? parts[1] : '';
-                final relation = isOldFormat ? parts[2] : (parts.length > 1 ? parts[1] : '');
-                final frequency = isOldFormat ? parts[3] : (parts.length > 2 ? parts[2] : '');
+                final relation = isOldFormat
+                    ? parts[2]
+                    : (parts.length > 1 ? parts[1] : '');
+                final frequency = isOldFormat
+                    ? parts[3]
+                    : (parts.length > 2 ? parts[2] : '');
 
                 // Petakan teks bentuk atau dosis ke ikon dan warna yang sesuai
                 IconData icon = Icons.medication_rounded;
                 Color color = AppColors.medicalBlue;
 
-                final checkText = (form.isNotEmpty ? form : dosage).toLowerCase();
+                final checkText = (form.isNotEmpty ? form : dosage)
+                    .toLowerCase();
                 if (checkText.contains('kapsul')) {
                   icon = Icons.healing_rounded;
                   color = AppColors.wellnessGreen;
-                } else if (checkText.contains('sirup') || checkText.contains('sendok') || checkText.contains('ml')) {
+                } else if (checkText.contains('sirup') ||
+                    checkText.contains('sendok') ||
+                    checkText.contains('ml')) {
                   icon = Icons.vaccines_rounded;
                   color = const Color(0xFF934700);
                 } else if (checkText.contains('tetes')) {

@@ -5,8 +5,8 @@ import 'package:aplikasi/services/alarm_service.dart';
 import 'package:aplikasi/utils/app_colors.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Satu nada dering yang bisa dipilih: [path] adalah nilai yang disimpan di
 /// preferences dan diberikan ke plugin alarm (bisa path bawaan `assets/...`
@@ -91,7 +91,9 @@ class _AlarmSoundPageState extends State<AlarmSoundPage> {
     try {
       if (AlarmService.isAssetSound(option.path)) {
         // Path AssetSource dihitung relatif terhadap prefix `assets/` di pubspec.
-        await _player.play(AssetSource(option.path.replaceFirst('assets/', '')));
+        await _player.play(
+          AssetSource(option.path.replaceFirst('assets/', '')),
+        );
       } else {
         final abs = await AlarmService.resolveAbsolutePath(option.path);
         if (abs == null) return;
@@ -115,7 +117,8 @@ class _AlarmSoundPageState extends State<AlarmSoundPage> {
     try {
       final result = await FilePicker.platform.pickFiles(type: FileType.audio);
       final sourcePath = result?.files.single.path;
-      if (sourcePath == null) return; // Dibatalkan atau path tidak dapat diakses.
+      if (sourcePath == null)
+        return; // Dibatalkan atau path tidak dapat diakses.
 
       final relativePath = await AlarmService.importCustomSound(sourcePath);
       final name = result!.files.single.name;
@@ -140,8 +143,10 @@ class _AlarmSoundPageState extends State<AlarmSoundPage> {
 
   /// Menyimpan pilihan, memasang ulang alarm agar berlaku, lalu kembali ke layar sebelumnya.
   Future<void> _save() async {
-    final option = [..._presets, ?_customOption]
-        .firstWhere((o) => o.path == _selectedPath, orElse: () => _presets.first);
+    final option = [
+      ..._presets,
+      ?_customOption,
+    ].firstWhere((o) => o.path == _selectedPath, orElse: () => _presets.first);
 
     await _player.stop();
     await PreferenceHandler.setAlarmSound(option.path, option.name);
@@ -155,7 +160,9 @@ class _AlarmSoundPageState extends State<AlarmSoundPage> {
 
   void _showSnack(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -175,8 +182,11 @@ class _AlarmSoundPageState extends State<AlarmSoundPage> {
         backgroundColor: AppColors.surfaceWhite,
         elevation: 0.5,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded,
-              color: AppColors.textDark, size: 20),
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: AppColors.textDark,
+            size: 20,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -200,8 +210,9 @@ class _AlarmSoundPageState extends State<AlarmSoundPage> {
                     decoration: BoxDecoration(
                       color: AppColors.surfaceWhite,
                       borderRadius: BorderRadius.circular(16.0),
-                      border:
-                          Border.all(color: AppColors.outlineVariant.withAlpha(50)),
+                      border: Border.all(
+                        color: AppColors.outlineVariant.withAlpha(50),
+                      ),
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black.withAlpha(5),
@@ -215,10 +226,11 @@ class _AlarmSoundPageState extends State<AlarmSoundPage> {
                         for (int i = 0; i < options.length; i++) ...[
                           if (i > 0)
                             const Divider(
-                                height: 1,
-                                indent: 20,
-                                endIndent: 20,
-                                color: Color(0xFFF1F3F9)),
+                              height: 1,
+                              indent: 20,
+                              endIndent: 20,
+                              color: Color(0xFFF1F3F9),
+                            ),
                           _buildSoundTile(options[i]),
                         ],
                       ],
@@ -233,7 +245,9 @@ class _AlarmSoundPageState extends State<AlarmSoundPage> {
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.medicalBlue,
                         side: const BorderSide(
-                            color: AppColors.medicalBlue, width: 1.5),
+                          color: AppColors.medicalBlue,
+                          width: 1.5,
+                        ),
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
@@ -310,7 +324,9 @@ class _AlarmSoundPageState extends State<AlarmSoundPage> {
       onTap: () => _select(option.path),
       leading: IconButton(
         icon: Icon(
-          previewing ? Icons.stop_circle_rounded : Icons.play_circle_outline_rounded,
+          previewing
+              ? Icons.stop_circle_rounded
+              : Icons.play_circle_outline_rounded,
           color: AppColors.medicalBlue,
           size: 32,
         ),
@@ -325,9 +341,14 @@ class _AlarmSoundPageState extends State<AlarmSoundPage> {
         ),
       ),
       trailing: selected
-          ? const Icon(Icons.check_circle_rounded, color: AppColors.wellnessGreen)
-          : const Icon(Icons.radio_button_unchecked_rounded,
-              color: AppColors.outlineVariant),
+          ? const Icon(
+              Icons.check_circle_rounded,
+              color: AppColors.wellnessGreen,
+            )
+          : const Icon(
+              Icons.radio_button_unchecked_rounded,
+              color: AppColors.outlineVariant,
+            ),
     );
   }
 }

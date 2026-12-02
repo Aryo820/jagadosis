@@ -1,6 +1,6 @@
 import 'package:aplikasi/utils/app_colors.dart';
-import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Versi kebijakan privasi yang saat ini ditampilkan kepada pengguna. Naikkan
 /// nilai ini setiap kali teks kebijakan di bawah berubah secara signifikan —

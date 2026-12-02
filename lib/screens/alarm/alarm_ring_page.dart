@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer';
 
 import 'package:alarm/alarm.dart';
 import 'package:aplikasi/database/preference_handler.dart';
@@ -9,8 +10,8 @@ import 'package:aplikasi/repositories/medicine_repository.dart';
 import 'package:aplikasi/services/alarm_service.dart';
 import 'package:aplikasi/services/medicine_events.dart';
 import 'package:aplikasi/utils/app_colors.dart';
-import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Tampilan layar penuh yang muncul saat alarm obat berbunyi. Gayanya mengikuti
 /// desain JagaDosis: kartu terang berisi nama obat, dosis, dan waktu (diambil
@@ -122,29 +123,38 @@ class _AlarmRingPageState extends State<AlarmRingPage>
 
     final medicine = _medicine;
     if (medicine != null) {
-      final updated = medicine.copyWithSlotStatus(_timeIndex, 'taken');
-      await MedicineRepository().updateMedicine(updated);
+      // Penulisan data bisa gagal (mis. permission-denied saat email belum
+      // terverifikasi). Apa pun hasilnya, alarm HARUS tetap dihentikan di
+      // bawah — kalau tidak, exception di sini membuat alarm berbunyi terus
+      // sementara kedua tombol sudah terkunci oleh _finalizing.
+      try {
+        final updated = medicine.copyWithSlotStatus(_timeIndex, 'taken');
+        await MedicineRepository().updateMedicine(updated);
 
-      final now = DateTime.now();
-      await HistoryRepository().addHistory(
-        HistoryModel(
-          id: '${now.millisecondsSinceEpoch}_${medicine.id}_$_timeIndex',
-          medicineName: medicine.medicineName,
-          takenAt: now,
-          status: 'taken',
-        ),
-      );
+        final now = DateTime.now();
+        await HistoryRepository().addHistory(
+          HistoryModel(
+            id: '${now.millisecondsSinceEpoch}_${medicine.id}_$_timeIndex',
+            medicineName: medicine.medicineName,
+            takenAt: now,
+            status: 'taken',
+          ),
+        );
 
-      // Beri tahu layar yang sedang terbuka (mis. "jadwal terdekat" di HomePage)
-      // agar refresh, sehingga dosis langsung hilang dari jadwal tanpa perlu
-      // pindah tab.
-      notifyMedicineDataChanged();
+        // Beri tahu layar yang sedang terbuka (mis. "jadwal terdekat" di HomePage)
+        // agar refresh, sehingga dosis langsung hilang dari jadwal tanpa perlu
+        // pindah tab.
+        notifyMedicineDataChanged();
 
-      // Hentikan alarm lalu pasang lagi untuk jadwal obat berikutnya berdasarkan
-      // jadwal aslinya. Memakai jadwal (bukan ringing.dateTime + 1 hari) membuat
-      // alarm hari berikutnya tetap di jam yang benar walau tadi sempat ditunda.
-      await Alarm.stop(widget.settings.id);
-      await AlarmService().scheduleForMedicine(updated);
+        // Hentikan alarm lalu pasang lagi untuk jadwal obat berikutnya berdasarkan
+        // jadwal aslinya. Memakai jadwal (bukan ringing.dateTime + 1 hari) membuat
+        // alarm hari berikutnya tetap di jam yang benar walau tadi sempat ditunda.
+        await Alarm.stop(widget.settings.id);
+        await AlarmService().scheduleForMedicine(updated);
+      } catch (e) {
+        log('AlarmRingPage: _onTaken failed to record dose: $e');
+        await Alarm.stop(widget.settings.id);
+      }
     } else {
       // Obat dihapus saat alarm berbunyi: cukup hentikan saja. Sisa alarm yang
       // menggantung akan dibersihkan oleh rescheduleAll berikutnya (saat
@@ -176,23 +186,30 @@ class _AlarmRingPageState extends State<AlarmRingPage>
 
     final medicine = _medicine;
     if (medicine != null) {
-      final updated = medicine.copyWithSlotStatus(_timeIndex, 'missed');
-      await MedicineRepository().updateMedicine(updated);
+      // Sama seperti _onTaken: kegagalan tulis tidak boleh mencegah alarm
+      // dihentikan, apalagi di jalur otomatis ini yang berjalan tanpa pengguna.
+      try {
+        final updated = medicine.copyWithSlotStatus(_timeIndex, 'missed');
+        await MedicineRepository().updateMedicine(updated);
 
-      final now = DateTime.now();
-      await HistoryRepository().addHistory(
-        HistoryModel(
-          id: '${now.millisecondsSinceEpoch}_${medicine.id}_$_timeIndex',
-          medicineName: medicine.medicineName,
-          takenAt: now,
-          status: 'missed',
-        ),
-      );
+        final now = DateTime.now();
+        await HistoryRepository().addHistory(
+          HistoryModel(
+            id: '${now.millisecondsSinceEpoch}_${medicine.id}_$_timeIndex',
+            medicineName: medicine.medicineName,
+            takenAt: now,
+            status: 'missed',
+          ),
+        );
 
-      notifyMedicineDataChanged();
+        notifyMedicineDataChanged();
 
-      await Alarm.stop(widget.settings.id);
-      await AlarmService().scheduleForMedicine(updated);
+        await Alarm.stop(widget.settings.id);
+        await AlarmService().scheduleForMedicine(updated);
+      } catch (e) {
+        log('AlarmRingPage: _onAutoMissed failed to record dose: $e');
+        await Alarm.stop(widget.settings.id);
+      }
     } else {
       await Alarm.stop(widget.settings.id);
     }

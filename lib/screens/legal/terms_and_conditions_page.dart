@@ -1,6 +1,6 @@
 import 'package:aplikasi/utils/app_colors.dart';
-import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Versi syarat & ketentuan yang saat ini ditampilkan kepada pengguna. Naikkan
 /// nilai ini setiap kali isi ketentuan di bawah berubah secara signifikan —
