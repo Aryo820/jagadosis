@@ -42,7 +42,8 @@ lib/
 │   ├── history_repository.dart        # users/{uid}/history
 │   └── user_profile_repository.dart   # users/{uid}
 ├── services/
-│   ├── auth_service.dart          # wrapper FirebaseAuth + pesan error Indonesia
+│   ├── auth_service.dart          # wrapper FirebaseAuth (+Google) + pesan error Indonesia
+│   ├── account_deletion_service.dart # hapus akun: verifikasi Google (opsional), hapus data, bersihkan perangkat
 │   ├── profile_service.dart       # sinkron profil Firestore ⇄ cache prefs
 │   ├── notification_service.dart  # FAÇADE: notif pra-pengingat + mendelegasikan ke AlarmService
 │   ├── alarm_service.dart         # alarm one-shot, emulasi harian, snooze, resolveSlot
@@ -149,7 +150,7 @@ sequenceDiagram
 
 | Modul | Fitur |
 |---|---|
-| Auth | Register (+consent), login (email/sandi & Google Sign-In), lupa password, logout (bersihkan PII + cancel alarm + Google sign-out), AuthGate, verifikasi email 2 lapis |
+| Auth | Register (+consent), login (email/sandi & Google Sign-In), lupa password, logout (bersihkan PII + cancel alarm + Google sign-out), hapus akun permanen (cukup ketik `HAPUS`, tanpa password; akun Google diverifikasi lewat pemilih akun), AuthGate, verifikasi email 2 lapis |
 | Home | Sapaan dan tanggal, kepatuhan harian (progress circle, hanya obat aktif hari ini), strip streak, banner stok menipis/habis, jadwal terdekat + "Sudah Minum" (potong stok otomatis), deteksi missed & rollover hormati jadwal fleksibel/durasi, pull-to-refresh |
 | Meds | Daftar (aktif + selesai), tambah/edit (multi-jadwal, jadwal fleksibel, durasi, pelacakan stok, sediaan, relasi makan), isi ulang stok, lencana meta, hapus |
 | Alarm | Layar penuh (PopScope), snooze 5–60 menit, auto-missed 1 menit, pra-pengingat 30/15 menit (hormati jadwal fleksibel & durasi), potong stok otomatis + notif stok menipis/habis, reschedule otomatis, nada kustom |
@@ -162,7 +163,8 @@ sequenceDiagram
 | Item | Keterangan |
 |---|---|
 | Crashlytics / Analytics | Dijadikan metrik di PRD (BO-01, NFR-R02), tapi package-nya belum dipasang |
-| Test | Unit & widget test untuk `MedicineModel`, `StreakCalculator`, `AlarmService`/`NotificationService`, `HomePage` schedule/rollover filter, `MedicineFormPage`, `AuthService`/UI Google Sign-In, plus smoke test splash (total 36 test). Belum ada test untuk repository Firestore |
+| Link web hapus akun | Google Play mewajibkan tautan web untuk permintaan hapus akun dari luar aplikasi; belum dibuat (fitur hapus akun di dalam app sudah ada) |
+| Test | Unit & widget test untuk `MedicineModel`, `StreakCalculator`, `AlarmService`/`NotificationService`, `HomePage` schedule/rollover filter, `MedicineFormPage`, `AuthService`/UI Google Sign-In, halaman hapus akun, plus smoke test splash (total 40 test). Belum ada test untuk repository Firestore |
 | Sinkron cloud untuk kontak darurat & foto | Masih lokal saja, jadi hilang kalau ganti perangkat |
 | Field terstruktur untuk sediaan / relasi makan | Masih digabung di string `dose`. Rawan rusak kalau format string-nya berubah |
 | Fitur premium PRD (laporan PDF, reminder keluarga, wearable) | Baru sebatas rencana (BF-02) |
@@ -207,3 +209,5 @@ firebase deploy --only firestore:rules   # deploy rules
 | 2026-12-02 | Tambah login & daftar dengan Google (`google_sign_in` v7): `AuthService.signInWithGoogle()` + `signOut()`, widget `GoogleSignInButton`, integrasi di `login_page.dart` & `register_page.dart` (+persetujuan kebijakan), + `test/google_auth_test.dart` (36 test lulus). Catatan: butuh aktifkan provider Google + tambah SHA-1 & ganti `google-services.json` di Firebase Console |
 | 2026-12-03 | `login_page.dart`: ganti tombol outline "Daftar" jadi tautan teks "Belum punya akun? Daftar" agar seragam dengan tautan "Sudah punya akun? Masuk" di `register_page.dart` |
 | 2026-12-03 | `register_page.dart`: rapatkan spasi vertikal (padding kartu, jarak antar-field, jarak judul) agar seluruh form muat satu layar tanpa scroll di HP 360×800 (terverifikasi di Redmi 9C); scroll hanya tersisa sebagai pengaman saat keyboard muncul/layar pendek |
+| 2026-12-03 | Fitur hapus akun permanen: halaman `delete_account_page.dart` (peringatan, password/Google, ketik `HAPUS`), `account_deletion_service.dart` (re-auth → hapus medicines/history/profil → hapus akun Auth → bersihkan notifikasi & prefs), tombol "Hapus Akun" di `profile_page.dart`, `deleteAllForUser()` di repository, rules delete tanpa syarat verifikasi, + `test/delete_account_test.dart` (40 test lulus). **Perlu `firebase deploy --only firestore:rules`** |
+| 2026-12-03 | Hapus akun disederhanakan (opsi B): kolom password dihapus, cukup ketik `HAPUS`; akun Google tetap lewat pemilih akun; bila sesi email terlalu lama, data sudah terhapus tapi akun Auth perlu dihapus ulang setelah login — `delete_account_page.dart`, `account_deletion_service.dart`, `auth_service.dart`, `test/delete_account_test.dart` |

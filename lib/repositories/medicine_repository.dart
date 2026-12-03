@@ -60,6 +60,31 @@ class MedicineRepository {
     await _commit(col.doc(id).delete());
   }
 
+  /// Menghapus seluruh obat milik pengguna saat ini.
+  ///
+  /// Dipakai saat penghapusan akun. Firestore membatasi 500 operasi tulis per
+  /// batch, jadi dokumen dihapus bertahap sampai tidak ada sisa. Dokumen
+  /// diambil dari server (bukan cache) agar yang terhapus benar-benar data
+  /// terbaru; proses ini berjalan setelah pengguna diverifikasi ulang, jadi
+  /// koneksi dipastikan tersedia.
+  Future<void> deleteAllForUser() async {
+    final col = _col;
+    if (col == null) return;
+
+    while (true) {
+      final snapshot = await col.limit(500).get();
+      if (snapshot.docs.isEmpty) return;
+
+      final batch = _firestore.batch();
+      for (final doc in snapshot.docs) {
+        batch.delete(doc.reference);
+      }
+      await batch.commit();
+
+      if (snapshot.docs.length < 500) return;
+    }
+  }
+
   /// Menunggu operasi tulis, tapi tidak pernah lebih dari beberapa detik: dengan
   /// fitur offline, Future tulis baru selesai setelah server memberi konfirmasi,
   /// yang tidak akan terjadi saat offline. Perubahan pada cache lokal sudah

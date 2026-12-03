@@ -65,7 +65,11 @@ class HistoryRepository {
   /// Mengambil entri riwayat yang tercatat dalam bulan [month] pada tahun [year].
   Future<List<HistoryModel>> getHistoriesByMonth(int year, int month) {
     final start = DateTime(year, month, 1);
-    final end = DateTime(year, month + 1, 1); // bulan ke-13 otomatis jadi Januari tahun berikutnya
+    final end = DateTime(
+      year,
+      month + 1,
+      1,
+    ); // bulan ke-13 otomatis jadi Januari tahun berikutnya
     return _rangeQuery(start, end);
   }
 
@@ -103,5 +107,27 @@ class HistoryRepository {
     return snapshot.docs
         .map((doc) => HistoryModel.fromMap(doc.data()))
         .toList();
+  }
+
+  /// Menghapus seluruh riwayat konsumsi milik pengguna saat ini.
+  ///
+  /// Dipakai saat penghapusan akun. Dokumen dihapus per batch 500 (batas
+  /// Firestore) sampai tidak ada sisa.
+  Future<void> deleteAllForUser() async {
+    final col = _col;
+    if (col == null) return;
+
+    while (true) {
+      final snapshot = await col.limit(500).get();
+      if (snapshot.docs.isEmpty) return;
+
+      final batch = _firestore.batch();
+      for (final doc in snapshot.docs) {
+        batch.delete(doc.reference);
+      }
+      await batch.commit();
+
+      if (snapshot.docs.length < 500) return;
+    }
   }
 }

@@ -50,4 +50,12 @@ class UserProfileRepository {
       'updatedAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
   }
+
+  /// Menghapus dokumen profil user yang sedang login. Tidak melakukan apa-apa
+  /// jika belum login atau dokumennya memang belum pernah dibuat.
+  Future<void> deleteProfile() async {
+    final ref = _docRef;
+    if (ref == null) return;
+    await ref.delete();
+  }
 }

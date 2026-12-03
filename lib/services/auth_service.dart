@@ -89,10 +89,7 @@ class AuthService {
 
   /// Masuk (login) dengan [email] dan [password].
   /// Melempar [FirebaseAuthException] jika gagal (misal kata sandi salah).
-  Future<User> login({
-    required String email,
-    required String password,
-  }) async {
+  Future<User> login({required String email, required String password}) async {
     final credential = await _auth.signInWithEmailAndPassword(
       email: email,
       password: password,
@@ -139,6 +136,66 @@ class AuthService {
   /// Melempar [FirebaseAuthException] jika gagal (misal pengguna tidak ditemukan).
   Future<void> sendPasswordResetEmail(String email) {
     return _auth.sendPasswordResetEmail(email: email);
+  }
+
+  /// Apakah akun yang sedang login punya metode masuk email/kata sandi.
+  ///
+  /// Akun yang hanya masuk lewat Google tidak punya provider `password`,
+  /// sehingga verifikasi ulangnya memakai pemilih akun Google.
+  bool get hasPasswordProvider {
+    final user = _auth.currentUser;
+    if (user == null) return false;
+    return user.providerData.any((p) => p.providerId == 'password');
+  }
+
+  /// Memverifikasi ulang pengguna lewat pemilih akun Google.
+  ///
+  /// Mengembalikan `false` jika pengguna membatalkan pemilih akun, sehingga
+  /// pemanggil bisa membatalkan operasi sensitif (misalnya hapus akun) tanpa
+  /// memperlakukannya sebagai error.
+  /// Melempar [GoogleSignInException] atau [FirebaseAuthException] jika gagal.
+  Future<bool> reauthenticateWithGoogle() async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw FirebaseAuthException(
+        code: 'requires-recent-login',
+        message: 'Sesi login tidak ditemukan.',
+      );
+    }
+
+    await _ensureGoogleSignInInitialized();
+
+    final GoogleSignInAccount account;
+    try {
+      account = await GoogleSignIn.instance.authenticate();
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) return false;
+      rethrow;
+    }
+
+    final idToken = account.authentication.idToken;
+    if (idToken == null || idToken.isEmpty) {
+      throw const GoogleSignInException(
+        code: GoogleSignInExceptionCode.clientConfigurationError,
+        description:
+            'ID token Google tidak tersedia. Pastikan konfigurasi OAuth di Firebase Console sudah lengkap.',
+      );
+    }
+
+    final credential = GoogleAuthProvider.credential(idToken: idToken);
+    await user.reauthenticateWithCredential(credential);
+    return true;
+  }
+
+  /// Menghapus akun Firebase Auth pengguna saat ini.
+  ///
+  /// Harus dipanggil setelah verifikasi ulang dan setelah data Firestore
+  /// dihapus — kalau akun dihapus lebih dulu, sisa data tidak bisa diakses lagi.
+  /// Melempar [FirebaseAuthException] jika gagal (misalnya sesi kedaluwarsa).
+  Future<void> deleteCurrentUser() async {
+    final user = _auth.currentUser;
+    if (user == null) return;
+    await user.delete();
   }
 
   /// Mengeluarkan (logout) pengguna saat ini dari Firebase dan Google Sign-In.
@@ -188,6 +245,8 @@ class AuthService {
         return 'Tidak ada koneksi internet. Coba lagi.';
       case 'too-many-requests':
         return 'Terlalu banyak percobaan. Coba lagi nanti.';
+      case 'requires-recent-login':
+        return 'Sesi Anda sudah terlalu lama. Silakan masuk ulang lalu coba lagi.';
       default:
         return 'Terjadi kesalahan. Silakan coba lagi.';
     }

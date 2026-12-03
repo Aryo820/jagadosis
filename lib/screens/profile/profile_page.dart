@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:aplikasi/database/preference_handler.dart';
 import 'package:aplikasi/screens/auth/login_page.dart';
 import 'package:aplikasi/screens/profile/data_diri_page.dart';
+import 'package:aplikasi/screens/profile/delete_account_page.dart';
 import 'package:aplikasi/screens/profile/emergency_contacts_page.dart';
 import 'package:aplikasi/screens/profile/help_center_page.dart';
 import 'package:aplikasi/screens/profile/notification_settings_page.dart';
@@ -716,6 +717,33 @@ class _ProfilePageState extends State<ProfilePage> {
                   style: GoogleFonts.inter(
                     fontSize: 16.0,
                     fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+
+            // Hapus akun sengaja dipisah dari tombol utama dan dibuat sebagai
+            // tautan agar tidak mudah tertekan tanpa sengaja.
+            const SizedBox(height: 8.0),
+            Center(
+              child: TextButton.icon(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const DeleteAccountPage(),
+                    ),
+                  );
+                },
+                style: TextButton.styleFrom(
+                  foregroundColor: const Color(0xFFEB5757),
+                ),
+                icon: const Icon(Icons.delete_forever_rounded, size: 18.0),
+                label: Text(
+                  'Hapus Akun',
+                  style: GoogleFonts.inter(
+                    fontSize: 14.0,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
