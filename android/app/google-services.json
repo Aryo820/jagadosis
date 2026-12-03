@@ -12,7 +12,20 @@
           "package_name": "com.yoo.jagadosis"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "802530338689-ua5koqpeft1rh42itkj12vrtnbli4948.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.yoo.jagadosis",
+            "certificate_hash": "b2f862dcae0bf1383c88071d28b91f8a6eb2b795"
+          }
+        },
+        {
+          "client_id": "802530338689-tn6cagnoo591bklug7q2mn062hsv0167.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyBHSh_4p05FmVDKDPtKP8b58q5jEQ0ilvA"
@@ -20,7 +33,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "802530338689-tn6cagnoo591bklug7q2mn062hsv0167.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "802530338689-dg9ho6im42fl17257pksemaurk20v6uh.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.yoo.jagadosis"
+              }
+            }
+          ]
         }
       }
     }

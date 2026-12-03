@@ -1,12 +1,19 @@
+import 'dart:async';
+
+import 'package:aplikasi/database/preference_handler.dart';
 import 'package:aplikasi/extensions/navigator.dart';
+import 'package:aplikasi/screens/auth/google_sign_in_button.dart';
+import 'package:aplikasi/screens/dashboard_page.dart';
 import 'package:aplikasi/screens/legal/privacy_policy_page.dart';
 import 'package:aplikasi/screens/legal/terms_and_conditions_page.dart';
 import 'package:aplikasi/services/auth_service.dart';
+import 'package:aplikasi/services/notification_service.dart';
 import 'package:aplikasi/services/profile_service.dart';
 import 'package:aplikasi/utils/app_colors.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/gestures.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:material_ui/material_ui.dart';
 
 class RegisterPage extends StatefulWidget {
@@ -22,11 +29,15 @@ class _RegisterPageState extends State<RegisterPage> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
-  final AuthService _authService = AuthService();
-  final ProfileService _profileService = ProfileService();
+  // Lazy agar halaman dapat dirender di widget test tanpa inisialisasi Firebase.
+  late final AuthService _authService = AuthService();
+  late final ProfileService _profileService = ProfileService();
   bool _obscurePassword = true;
   bool _isLoading = false;
+  bool _isGoogleLoading = false;
   bool _agreedToPolicy = false;
+
+  bool get _isBusy => _isLoading || _isGoogleLoading;
 
   // Disimpan sebagai field kelas (bukan dibuat langsung di dalam build) agar
   // bisa di-dispose dengan benar dan tidak dibuat ulang setiap kali setState.
@@ -90,6 +101,74 @@ class _RegisterPageState extends State<RegisterPage> {
     }
   }
 
+  Future<void> _registerWithGoogle() async {
+    if (_isBusy || !_agreedToPolicy) return;
+    setState(() => _isGoogleLoading = true);
+    try {
+      final result = await _authService.signInWithGoogle();
+      if (result == null) return; // Dibatalkan pengguna
+
+      final user = result.user;
+      final email = user.email ?? '';
+      final displayName = user.displayName?.trim();
+      final name = (displayName != null && displayName.isNotEmpty)
+          ? displayName
+          : (email.contains('@') ? email.split('@').first : 'Pengguna');
+
+      await PreferenceHandler.saveUser(name, email);
+
+      // Simpan profil awal + jejak persetujuan kebijakan privasi & ketentuan
+      // (merge di Firestore sehingga tidak menimpa data medis jika akun lama).
+      try {
+        await _profileService.createInitial(
+          name: name,
+          email: email,
+          consentVersion: privacyPolicyVersion,
+          termsVersion: termsVersion,
+        );
+      } catch (_) {}
+
+      try {
+        await _profileService.pullIntoCache();
+      } catch (_) {}
+
+      unawaited(NotificationService().rescheduleAll());
+
+      if (!mounted) return;
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (context) => const DashboardPage()),
+        (_) => false,
+      );
+    } on GoogleSignInException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AuthService.messageFromGoogleException(e)),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AuthService.messageFromException(e)),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Gagal mendaftar dengan Google. Silakan coba lagi.'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isGoogleLoading = false);
+    }
+  }
+
   @override
   void dispose() {
     _nameController.dispose();
@@ -145,18 +224,8 @@ class _RegisterPageState extends State<RegisterPage> {
                         letterSpacing: -0.5,
                       ),
                     ),
-                    const SizedBox(height: 8.0),
-                    Text(
-                      'Mulai langkah sehat Anda hari ini bersama keluarga tercinta.',
-                      style: GoogleFonts.inter(
-                        fontSize: 14.0,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.textGrey,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 24.0),
 
+                    const SizedBox(height: 24.0),
                     // Kartu formulir registrasi
                     Container(
                       width: double.infinity,
@@ -470,7 +539,7 @@ class _RegisterPageState extends State<RegisterPage> {
                               width: double.infinity,
                               height: 52.0,
                               child: ElevatedButton(
-                                onPressed: (_isLoading || !_agreedToPolicy)
+                                onPressed: (_isBusy || !_agreedToPolicy)
                                     ? null
                                     : register,
                                 style: ElevatedButton.styleFrom(
@@ -515,6 +584,16 @@ class _RegisterPageState extends State<RegisterPage> {
                                         ],
                                       ),
                               ),
+                            ),
+                            const SizedBox(height: 16.0),
+                            const AuthOrDivider(),
+                            const SizedBox(height: 16.0),
+                            GoogleSignInButton(
+                              label: 'Daftar dengan Google',
+                              isLoading: _isGoogleLoading,
+                              onPressed: (_isBusy || !_agreedToPolicy)
+                                  ? null
+                                  : _registerWithGoogle,
                             ),
                             const SizedBox(height: 16.0),
 

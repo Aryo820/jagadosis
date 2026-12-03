@@ -1,16 +1,38 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
-/// Pembungkus ringan di atas [FirebaseAuth] untuk autentikasi email/kata sandi.
+/// Pembungkus ringan di atas [FirebaseAuth] dan [GoogleSignIn] untuk
+/// autentikasi email/kata sandi maupun akun Google.
 ///
 /// Memusatkan proses daftar, masuk, reset kata sandi, dan keluar agar UI tidak
 /// pernah menyentuh [FirebaseAuth] secara langsung, serta menerjemahkan
-/// [FirebaseAuthException] menjadi pesan berbahasa Indonesia yang ramah pengguna
-/// lewat [messageFromException].
+/// [FirebaseAuthException] dan [GoogleSignInException] menjadi pesan berbahasa
+/// Indonesia yang ramah pengguna.
 class AuthService {
   AuthService({FirebaseAuth? firebaseAuth})
     : _auth = firebaseAuth ?? FirebaseAuth.instance;
 
   final FirebaseAuth _auth;
+
+  /// Menjamin [GoogleSignIn.instance.initialize] hanya dipanggil sekali per
+  /// siklus hidup aplikasi sesuai kontrak google_sign_in v7.
+  static Future<void>? _googleInitFuture;
+
+  Future<void> _ensureGoogleSignInInitialized() async {
+    final existing = _googleInitFuture;
+    if (existing != null) {
+      await existing;
+      return;
+    }
+    final init = GoogleSignIn.instance.initialize();
+    _googleInitFuture = init;
+    try {
+      await init;
+    } catch (_) {
+      _googleInitFuture = null;
+      rethrow;
+    }
+  }
 
   /// Pengguna yang sedang login, atau null jika sedang tidak login.
   User? get currentUser => _auth.currentUser;
@@ -78,14 +100,71 @@ class AuthService {
     return credential.user!;
   }
 
+  /// Masuk atau mendaftar menggunakan akun Google.
+  ///
+  /// Mengembalikan `null` jika pengguna membatalkan pemilih akun Google.
+  /// Melempar [GoogleSignInException] atau [FirebaseAuthException] jika gagal.
+  Future<({User user, bool isNewUser})?> signInWithGoogle() async {
+    await _ensureGoogleSignInInitialized();
+
+    final GoogleSignInAccount account;
+    try {
+      account = await GoogleSignIn.instance.authenticate();
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) {
+        return null;
+      }
+      rethrow;
+    }
+
+    final idToken = account.authentication.idToken;
+    if (idToken == null || idToken.isEmpty) {
+      throw const GoogleSignInException(
+        code: GoogleSignInExceptionCode.clientConfigurationError,
+        description:
+            'ID token Google tidak tersedia. Pastikan konfigurasi OAuth di Firebase Console sudah lengkap.',
+      );
+    }
+
+    final credential = GoogleAuthProvider.credential(idToken: idToken);
+    final userCredential = await _auth.signInWithCredential(credential);
+    final user = userCredential.user!;
+    return (
+      user: user,
+      isNewUser: userCredential.additionalUserInfo?.isNewUser ?? false,
+    );
+  }
+
   /// Mengirim email reset kata sandi ke [email].
   /// Melempar [FirebaseAuthException] jika gagal (misal pengguna tidak ditemukan).
   Future<void> sendPasswordResetEmail(String email) {
     return _auth.sendPasswordResetEmail(email: email);
   }
 
-  /// Mengeluarkan (logout) pengguna saat ini.
-  Future<void> signOut() => _auth.signOut();
+  /// Mengeluarkan (logout) pengguna saat ini dari Firebase dan Google Sign-In.
+  Future<void> signOut() async {
+    await _auth.signOut();
+    if (_googleInitFuture != null) {
+      try {
+        await GoogleSignIn.instance.signOut();
+      } catch (_) {}
+    }
+  }
+
+  /// Memetakan [GoogleSignInException] menjadi pesan berbahasa Indonesia yang ramah pengguna.
+  static String messageFromGoogleException(GoogleSignInException e) {
+    switch (e.code) {
+      case GoogleSignInExceptionCode.interrupted:
+        return 'Proses masuk Google terganggu. Silakan coba lagi.';
+      case GoogleSignInExceptionCode.clientConfigurationError:
+      case GoogleSignInExceptionCode.providerConfigurationError:
+        return 'Konfigurasi Google Sign-In belum lengkap. Pastikan SHA-1 dan google-services.json sudah diperbarui.';
+      case GoogleSignInExceptionCode.uiUnavailable:
+        return 'Tampilan masuk Google tidak tersedia saat ini.';
+      default:
+        return 'Gagal masuk dengan Google. Silakan coba lagi.';
+    }
+  }
 
   /// Memetakan [FirebaseAuthException] menjadi pesan berbahasa Indonesia yang ramah pengguna.
   static String messageFromException(FirebaseAuthException e) {
@@ -101,6 +180,8 @@ class AuthService {
         return 'Email atau kata sandi salah.';
       case 'email-already-in-use':
         return 'Email ini sudah terdaftar. Silakan masuk.';
+      case 'account-exists-with-different-credential':
+        return 'Email ini sudah terdaftar dengan metode masuk lain. Silakan masuk dengan email dan kata sandi.';
       case 'weak-password':
         return 'Kata sandi terlalu lemah (minimal 6 karakter).';
       case 'network-request-failed':

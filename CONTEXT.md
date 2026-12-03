@@ -1,7 +1,7 @@
 # CONTEXT — JagaDosis
 
 > Ringkasan project buat dibaca cepat sebelum ngoding. Sumber: `PRD_JagaDosis.md`, `pubspec.yaml`, `firestore.rules`, dan kode di `lib/`.
-> Terakhir diperbarui: 2 Des 2026.
+> Terakhir diperbarui: 3 Des 2026.
 >
 > **Aturan untuk agent:** setiap selesai mengerjakan sesuatu, update file ini. Perbaiki bagian yang berubah (status fitur, temuan, arsitektur), lalu tambahkan satu baris di bagian **Log perubahan** paling bawah.
 
@@ -18,7 +18,7 @@
 
 | Kebutuhan | Package |
 |---|---|
-| Backend | `firebase_core`, `firebase_auth`, `cloud_firestore` |
+| Backend | `firebase_core`, `firebase_auth`, `google_sign_in`, `cloud_firestore` |
 | Alarm bunyi jam-H (layar penuh) | `alarm` ^5 |
 | Notifikasi pra-pengingat (30 & 15 menit sebelum) | `flutter_local_notifications`, `timezone`, `flutter_timezone` |
 | Cache lokal | `shared_preferences` |
@@ -149,7 +149,7 @@ sequenceDiagram
 
 | Modul | Fitur |
 |---|---|
-| Auth | Register (+consent), login, lupa password, logout (bersihkan PII + cancel alarm), AuthGate, verifikasi email 2 lapis |
+| Auth | Register (+consent), login (email/sandi & Google Sign-In), lupa password, logout (bersihkan PII + cancel alarm + Google sign-out), AuthGate, verifikasi email 2 lapis |
 | Home | Sapaan dan tanggal, kepatuhan harian (progress circle, hanya obat aktif hari ini), strip streak, banner stok menipis/habis, jadwal terdekat + "Sudah Minum" (potong stok otomatis), deteksi missed & rollover hormati jadwal fleksibel/durasi, pull-to-refresh |
 | Meds | Daftar (aktif + selesai), tambah/edit (multi-jadwal, jadwal fleksibel, durasi, pelacakan stok, sediaan, relasi makan), isi ulang stok, lencana meta, hapus |
 | Alarm | Layar penuh (PopScope), snooze 5–60 menit, auto-missed 1 menit, pra-pengingat 30/15 menit (hormati jadwal fleksibel & durasi), potong stok otomatis + notif stok menipis/habis, reschedule otomatis, nada kustom |
@@ -162,7 +162,7 @@ sequenceDiagram
 | Item | Keterangan |
 |---|---|
 | Crashlytics / Analytics | Dijadikan metrik di PRD (BO-01, NFR-R02), tapi package-nya belum dipasang |
-| Test | Unit & widget test untuk `MedicineModel`, `StreakCalculator`, `AlarmService`/`NotificationService`, `HomePage` schedule/rollover filter, `MedicineFormPage`, plus smoke test splash (total 32 test). Belum ada test untuk repository Firestore |
+| Test | Unit & widget test untuk `MedicineModel`, `StreakCalculator`, `AlarmService`/`NotificationService`, `HomePage` schedule/rollover filter, `MedicineFormPage`, `AuthService`/UI Google Sign-In, plus smoke test splash (total 36 test). Belum ada test untuk repository Firestore |
 | Sinkron cloud untuk kontak darurat & foto | Masih lokal saja, jadi hilang kalau ganti perangkat |
 | Field terstruktur untuk sediaan / relasi makan | Masih digabung di string `dose`. Rawan rusak kalau format string-nya berubah |
 | Fitur premium PRD (laporan PDF, reminder keluarga, wearable) | Baru sebatas rencana (BF-02) |
@@ -204,3 +204,6 @@ firebase deploy --only firestore:rules   # deploy rules
 | 2026-12-02 | Tahap 2/4 fitur baru: penjadwalan alarm & pra-pengingat hormati durasi/jadwal fleksibel/slot selesai, tambah notifikasi stok menipis/habis, & sinkronisasi façade saat resume/konfirmasi (`alarm_service.dart`, `notification_service.dart`, `main.dart`, `alarm_ring_page.dart`, `home_page.dart`, `test/alarm_notification_schedule_test.dart`; 27 test lulus) |
 | 2026-12-02 | Tahap 3/4 fitur baru: UI jadwal fleksibel, durasi pengobatan, & pelacakan stok di `medicine_form_page.dart`; lencana jadwal/durasi/stok, pemisahan obat aktif vs selesai, & dialog isi ulang stok di `medicine_page.dart`; + widget test `test/medicine_form_widget_test.dart` (29 test lulus) |
 | 2026-12-02 | Tahap 4/4 fitur baru selesai: filter obat aktif hari ini & rollover/missed jadwal fleksibel, potong stok otomatis + notif stok menipis/habis, banner stok menipis, strip streak di `home_page.dart`, potong stok & info sisa stok di `alarm_ring_page.dart`, kartu streak & lencana pencapaian di `history_page.dart`, + `test/home_schedule_summary_test.dart` (32 test lulus) |
+| 2026-12-02 | Tambah login & daftar dengan Google (`google_sign_in` v7): `AuthService.signInWithGoogle()` + `signOut()`, widget `GoogleSignInButton`, integrasi di `login_page.dart` & `register_page.dart` (+persetujuan kebijakan), + `test/google_auth_test.dart` (36 test lulus). Catatan: butuh aktifkan provider Google + tambah SHA-1 & ganti `google-services.json` di Firebase Console |
+| 2026-12-03 | `login_page.dart`: ganti tombol outline "Daftar" jadi tautan teks "Belum punya akun? Daftar" agar seragam dengan tautan "Sudah punya akun? Masuk" di `register_page.dart` |
+| 2026-12-03 | `register_page.dart`: rapatkan spasi vertikal (padding kartu, jarak antar-field, jarak judul) agar seluruh form muat satu layar tanpa scroll di HP 360×800 (terverifikasi di Redmi 9C); scroll hanya tersisa sebagai pengaman saat keyboard muncul/layar pendek |

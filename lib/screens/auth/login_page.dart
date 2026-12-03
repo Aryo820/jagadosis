@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:aplikasi/database/preference_handler.dart';
 import 'package:aplikasi/screens/auth/forgot_password_page.dart';
+import 'package:aplikasi/screens/auth/google_sign_in_button.dart';
 import 'package:aplikasi/screens/auth/register_page.dart';
 import 'package:aplikasi/screens/dashboard_page.dart';
 import 'package:aplikasi/services/auth_service.dart';
@@ -10,6 +11,7 @@ import 'package:aplikasi/services/profile_service.dart';
 import 'package:aplikasi/utils/app_colors.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:material_ui/material_ui.dart';
 
 class LoginPage extends StatefulWidget {
@@ -23,12 +25,56 @@ class _LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  final AuthService _authService = AuthService();
-  final ProfileService _profileService = ProfileService();
+  // Lazy agar halaman dapat dirender di widget test tanpa inisialisasi Firebase.
+  late final AuthService _authService = AuthService();
+  late final ProfileService _profileService = ProfileService();
   bool _obscurePassword = true;
   bool _isLoading = false;
+  bool _isGoogleLoading = false;
+
+  bool get _isBusy => _isLoading || _isGoogleLoading;
+
+  Future<void> _completeSignIn(
+    User user, {
+    String fallbackEmail = '',
+    bool createInitialIfNew = false,
+  }) async {
+    final resolvedEmail = user.email ?? fallbackEmail;
+    final displayName = user.displayName?.trim();
+    final name = (displayName != null && displayName.isNotEmpty)
+        ? displayName
+        : (resolvedEmail.contains('@')
+              ? resolvedEmail.split('@').first
+              : 'Pengguna');
+    await PreferenceHandler.saveUser(name, resolvedEmail);
+
+    if (createInitialIfNew) {
+      try {
+        await _profileService.createInitial(name: name, email: resolvedEmail);
+      } catch (_) {}
+    }
+
+    // Segarkan cache lokal dari Firestore (nama + data medis yang mungkin
+    // diisi di perangkat lain). Sifatnya best-effort: gangguan sinkronisasi
+    // tidak boleh menghalangi login — data dasar yang disimpan di atas tetap dipakai.
+    try {
+      await _profileService.pullIntoCache();
+    } catch (_) {}
+
+    // Jadwalkan ulang pengingat untuk perangkat ini berdasarkan daftar obat
+    // pengguna di Firestore (misalnya saat login pertama di HP baru). Dijalankan
+    // tanpa ditunggu agar tidak memperlambat perpindahan ke dashboard.
+    unawaited(NotificationService().rescheduleAll());
+
+    if (!mounted) return;
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (context) => const DashboardPage()),
+    );
+  }
 
   void login() async {
+    if (_isBusy) return;
     if (!_formKey.currentState!.validate()) return;
 
     final String email = _emailController.text.trim();
@@ -37,32 +83,7 @@ class _LoginPageState extends State<LoginPage> {
     setState(() => _isLoading = true);
     try {
       final user = await _authService.login(email: email, password: password);
-
-      // Gunakan nama tampilan yang diatur saat registrasi; jika kosong, pakai
-      // bagian email sebelum tanda @ agar sapaan tidak pernah menampilkan nama kosong.
-      final displayName = user.displayName?.trim();
-      final name = (displayName != null && displayName.isNotEmpty)
-          ? displayName
-          : email.split('@').first;
-      await PreferenceHandler.saveUser(name, user.email ?? email);
-
-      // Segarkan cache lokal dari Firestore (nama + data medis yang mungkin
-      // diisi di perangkat lain). Sifatnya best-effort: gangguan sinkronisasi
-      // tidak boleh menghalangi login — data dasar yang disimpan di atas tetap dipakai.
-      try {
-        await _profileService.pullIntoCache();
-      } catch (_) {}
-
-      // Jadwalkan ulang pengingat untuk perangkat ini berdasarkan daftar obat
-      // pengguna di Firestore (misalnya saat login pertama di HP baru). Dijalankan
-      // tanpa ditunggu agar tidak memperlambat perpindahan ke dashboard.
-      unawaited(NotificationService().rescheduleAll());
-
-      if (!mounted) return;
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const DashboardPage()),
-      );
+      await _completeSignIn(user, fallbackEmail: email);
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -73,6 +94,42 @@ class _LoginPageState extends State<LoginPage> {
       );
     } finally {
       if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _signInWithGoogle() async {
+    if (_isBusy) return;
+    setState(() => _isGoogleLoading = true);
+    try {
+      final result = await _authService.signInWithGoogle();
+      if (result == null) return; // Dibatalkan pengguna
+      await _completeSignIn(result.user, createInitialIfNew: result.isNewUser);
+    } on GoogleSignInException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AuthService.messageFromGoogleException(e)),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AuthService.messageFromException(e)),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Gagal masuk dengan Google. Silakan coba lagi.'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isGoogleLoading = false);
     }
   }
 
@@ -354,12 +411,12 @@ class _LoginPageState extends State<LoginPage> {
                             ),
                             const SizedBox(height: 24.0),
 
-                            // Tombol aksi (Masuk & Daftar)
+                            // Tombol aksi (Masuk, Google, & Daftar)
                             SizedBox(
                               width: double.infinity,
                               height: 52.0,
                               child: ElevatedButton(
-                                onPressed: _isLoading ? null : login,
+                                onPressed: _isBusy ? null : login,
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: AppColors.medicalBlue,
                                   foregroundColor: AppColors.surfaceWhite,
@@ -392,40 +449,51 @@ class _LoginPageState extends State<LoginPage> {
                                       ),
                               ),
                             ),
-                            const SizedBox(height: 12.0),
-                            SizedBox(
-                              width: double.infinity,
-                              height: 52.0,
-                              child: OutlinedButton(
-                                onPressed: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) =>
-                                          const RegisterPage(),
+                            const SizedBox(height: 16.0),
+                            const AuthOrDivider(),
+                            const SizedBox(height: 16.0),
+                            GoogleSignInButton(
+                              label: 'Masuk dengan Google',
+                              isLoading: _isGoogleLoading,
+                              onPressed: _isBusy ? null : _signInWithGoogle,
+                            ),
+                            const SizedBox(height: 4.0),
+
+                            // Tautan untuk pindah ke halaman daftar
+                            const SizedBox(height: 16.0),
+                            Center(
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'Belum punya akun? ',
+                                    style: GoogleFonts.inter(
+                                      fontSize: 14.0,
+                                      color: AppColors.textGrey,
                                     ),
-                                  );
-                                },
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: AppColors.medicalBlue,
-                                  side: const BorderSide(
-                                    color: AppColors.medicalBlue,
-                                    width: 2.0,
                                   ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12.0),
+                                  InkWell(
+                                    onTap: _isBusy
+                                        ? null
+                                        : () {
+                                            Navigator.push(
+                                              context,
+                                              MaterialPageRoute(
+                                                builder: (context) =>
+                                                    const RegisterPage(),
+                                              ),
+                                            );
+                                          },
+                                    child: Text(
+                                      'Daftar',
+                                      style: GoogleFonts.inter(
+                                        fontSize: 14.0,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.medicalBlue,
+                                      ),
+                                    ),
                                   ),
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 14.0,
-                                  ),
-                                ),
-                                child: Text(
-                                  'Daftar',
-                                  style: GoogleFonts.inter(
-                                    fontSize: 16.0,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
+                                ],
                               ),
                             ),
                           ],
