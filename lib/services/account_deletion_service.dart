@@ -19,9 +19,13 @@ class AccountDeletionException implements Exception {
   String toString() => message;
 }
 
-/// Mengatur penghapusan akun secara permanen: verifikasi (khusus akun Google),
+/// Mengatur penghapusan akun secara permanen: verifikasi ulang identitas,
 /// hapus data Firestore, hapus akun Firebase Auth, lalu bersihkan data di
 /// perangkat.
+///
+/// Verifikasi selalu menjadi langkah pertama: akun email/kata sandi wajib
+/// memasukkan kata sandi, akun Google memilih akunnya lewat Google Sign-In.
+/// Data apa pun tidak boleh dihapus sebelum verifikasi berhasil.
 ///
 /// Urutannya sengaja data dulu baru akun: kalau akun dihapus lebih awal,
 /// dokumen Firestore yang tersisa menjadi yatim karena tidak ada sesi yang
@@ -57,20 +61,27 @@ class AccountDeletionService {
   late final NotificationService _notifications =
       _notificationServiceOverride ?? NotificationService();
 
+  /// Apakah akun yang sedang login diverifikasi dengan kata sandi.
+  ///
+  /// Halaman konfirmasi memakai nilai ini untuk menentukan apakah kolom kata
+  /// sandi perlu ditampilkan. Akun Google murni bernilai `false` dan
+  /// diverifikasi lewat pemilih akun Google.
+  bool get requiresPassword => _auth.hasPasswordProvider;
+
   /// Menghapus akun pengguna yang sedang login secara permanen.
   ///
-  /// Akun email/kata sandi tidak diminta memasukkan kata sandi. Konsekuensinya,
-  /// kalau sesi login sudah terlalu lama, Firebase menolak menghapus akun dan
-  /// pengguna diberi tahu untuk masuk ulang.
-  Future<void> deleteAccount() async {
-    final user = _auth.currentUser;
-    if (user == null) {
+  /// [password] wajib diisi untuk akun email/kata sandi dan diabaikan untuk
+  /// akun Google. Verifikasi dilakukan sebelum data Firestore disentuh, jadi
+  /// kata sandi salah atau pemilih akun Google yang dibatalkan tidak
+  /// menghapus apa pun.
+  Future<void> deleteAccount({String? password}) async {
+    if (!_auth.isSignedIn) {
       throw const AccountDeletionException(
         'Sesi login sudah berakhir. Silakan masuk kembali.',
       );
     }
 
-    await _reauthenticate();
+    await _reauthenticate(password: password);
 
     await _medicines.deleteAllForUser();
     await _histories.deleteAllForUser();
@@ -94,12 +105,23 @@ class AccountDeletionService {
     await _cleanupDevice();
   }
 
-  /// Akun Google diverifikasi lewat pemilih akun agar sesinya dianggap baru
-  /// dan penghapusan tidak ditolak Firebase. Akun email/kata sandi sengaja
-  /// tidak meminta apa pun; kalau sesinya sudah lama, [deleteCurrentUser]
-  /// gagal dan pengguna diarahkan untuk masuk ulang.
-  Future<void> _reauthenticate() async {
-    if (_auth.hasPasswordProvider) return;
+  /// Memastikan identitas pengguna masih segar sebelum data dihapus.
+  ///
+  /// Akun email/kata sandi memakai [password] yang baru diketik, sedangkan
+  /// akun Google memakai pemilih akun. Kalau verifikasi gagal atau dibatalkan,
+  /// exception dilempar di sini sehingga pemanggil berhenti sebelum menghapus
+  /// data apa pun.
+  Future<void> _reauthenticate({String? password}) async {
+    if (_auth.hasPasswordProvider) {
+      final value = password ?? '';
+      if (value.isEmpty) {
+        throw const AccountDeletionException(
+          'Masukkan kata sandi akun Anda untuk melanjutkan.',
+        );
+      }
+      await _auth.reauthenticateWithPassword(value);
+      return;
+    }
 
     final verified = await _auth.reauthenticateWithGoogle();
     if (!verified) {

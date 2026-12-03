@@ -87,6 +87,7 @@ flowchart TD
 - **`dose` itu string gabungan**, contoh `"500 Tablet • Sesudah Makan • 1x Sehari"`. Bentuk sediaan dan relasi makan **bukan field terpisah** di Firestore. Form mem-parse string ini dan mendukung format lama yang terdiri dari 4 bagian.
 - **ID alarm dibuat deterministik**: `(hash(medicineId) % space + 1) * 8 + timeIndex`, dengan maksimal 8 jadwal per obat. `resolveSlot()` menghitung balik ID ini ke obat dan slotnya.
 - **Jangan panggil `rescheduleAll()` saat ada alarm yang sedang bunyi**, karena fungsi itu memanggil `Alarm.stopAll()`. Guard-nya ada di `main.dart` (startup dan lifecycle resume).
+- **Hapus akun selalu reauth dulu, baru hapus data.** Akun email/kata sandi wajib memasukkan kata sandi (`EmailAuthProvider.credential`), akun Google lewat pemilih akun. Tidak boleh ada penghapusan Firestore sebelum verifikasi berhasil.
 - Komentar di kode pakai Bahasa Indonesia.
 
 ## Alur data ke Firebase
@@ -150,7 +151,7 @@ sequenceDiagram
 
 | Modul | Fitur |
 |---|---|
-| Auth | Register (+consent), login (email/sandi & Google Sign-In), lupa password, logout (bersihkan PII + cancel alarm + Google sign-out), hapus akun permanen (cukup ketik `HAPUS`, tanpa password; akun Google diverifikasi lewat pemilih akun), AuthGate, verifikasi email 2 lapis |
+| Auth | Register (+consent), login (email/sandi & Google Sign-In), lupa password, logout (bersihkan PII + cancel alarm + Google sign-out), hapus akun permanen (ketik `HAPUS` + kata sandi untuk akun email, pemilih akun untuk akun Google; reauth wajib sebelum data dihapus), AuthGate, verifikasi email 2 lapis |
 | Home | Sapaan dan tanggal, kepatuhan harian (progress circle, hanya obat aktif hari ini), strip streak, banner stok menipis/habis, jadwal terdekat + "Sudah Minum" (potong stok otomatis), deteksi missed & rollover hormati jadwal fleksibel/durasi, pull-to-refresh |
 | Meds | Daftar (aktif + selesai), tambah/edit (multi-jadwal, jadwal fleksibel, durasi, pelacakan stok, sediaan, relasi makan), isi ulang stok, lencana meta, hapus |
 | Alarm | Layar penuh (PopScope), snooze 5–60 menit, auto-missed 1 menit, pra-pengingat 30/15 menit (hormati jadwal fleksibel & durasi), potong stok otomatis + notif stok menipis/habis, reschedule otomatis, nada kustom |
@@ -211,3 +212,4 @@ firebase deploy --only firestore:rules   # deploy rules
 | 2026-12-03 | `register_page.dart`: rapatkan spasi vertikal (padding kartu, jarak antar-field, jarak judul) agar seluruh form muat satu layar tanpa scroll di HP 360×800 (terverifikasi di Redmi 9C); scroll hanya tersisa sebagai pengaman saat keyboard muncul/layar pendek |
 | 2026-12-03 | Fitur hapus akun permanen: halaman `delete_account_page.dart` (peringatan, password/Google, ketik `HAPUS`), `account_deletion_service.dart` (re-auth → hapus medicines/history/profil → hapus akun Auth → bersihkan notifikasi & prefs), tombol "Hapus Akun" di `profile_page.dart`, `deleteAllForUser()` di repository, rules delete tanpa syarat verifikasi, + `test/delete_account_test.dart` (40 test lulus). **Perlu `firebase deploy --only firestore:rules`** |
 | 2026-12-03 | Hapus akun disederhanakan (opsi B): kolom password dihapus, cukup ketik `HAPUS`; akun Google tetap lewat pemilih akun; bila sesi email terlalu lama, data sudah terhapus tapi akun Auth perlu dihapus ulang setelah login — `delete_account_page.dart`, `account_deletion_service.dart`, `auth_service.dart`, `test/delete_account_test.dart` |
+| 2026-12-03 | Fix alur hapus akun: reauth wajib sebelum hapus data. Akun email memasukkan kata sandi (`AuthService.reauthenticateWithPassword` + `EmailAuthProvider.credential`), akun Google tetap pemilih akun; tombol baru aktif setelah `HAPUS` + password; password tidak disimpan/di-log; + 16 test (`auth_service.dart`, `account_deletion_service.dart`, `delete_account_page.dart`, `test/delete_account_test.dart`; 52 test lulus) |

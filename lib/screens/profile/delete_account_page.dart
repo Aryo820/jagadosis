@@ -9,8 +9,9 @@ import 'package:material_ui/material_ui.dart';
 
 /// Halaman konfirmasi penghapusan akun permanen.
 ///
-/// Pengguna cukup mengetik `HAPUS`; akun email/kata sandi tidak diminta kata
-/// sandi. Akun Google diverifikasi lewat pemilih akun Google saat melanjutkan.
+/// Pengguna mengetik `HAPUS`, lalu memverifikasi identitas: akun email/kata
+/// sandi memasukkan kata sandi, akun Google memilih akunnya lewat pemilih
+/// Google. Verifikasi ini terjadi sebelum data apa pun dihapus.
 class DeleteAccountPage extends StatefulWidget {
   const DeleteAccountPage({
     super.key,
@@ -32,35 +33,43 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
   static const Color _danger = Color(0xFFEB5757);
 
   final _confirmationController = TextEditingController();
+  final _passwordController = TextEditingController();
 
   late final AccountDeletionService _service =
       widget.service ?? AccountDeletionService();
-  late final bool _isGoogleAccount;
+  late final bool _isPasswordAccount;
 
   bool _isDeleting = false;
+  bool _obscurePassword = true;
+
+  bool get _isGoogleAccount => !_isPasswordAccount;
 
   @override
   void initState() {
     super.initState();
-    _isGoogleAccount = widget.isGoogleAccountOverride ?? _detectGoogleAccount();
+    final googleOverride = widget.isGoogleAccountOverride;
+    _isPasswordAccount = googleOverride != null
+        ? !googleOverride
+        : _detectPasswordAccount();
     _confirmationController.addListener(_refreshFormState);
+    _passwordController.addListener(_refreshFormState);
   }
 
   @override
   void dispose() {
     _confirmationController.dispose();
+    _passwordController.dispose();
     super.dispose();
   }
 
-  /// Akun Google murni tidak punya provider `password`, sehingga diverifikasi
-  /// lewat pemilih akun Google, bukan kata sandi.
-  bool _detectGoogleAccount() {
+  /// Akun email/kata sandi punya provider `password`, sehingga wajib
+  /// memasukkan kata sandi. Kalau deteksi gagal, anggap akun password supaya
+  /// tidak ada penghapusan tanpa verifikasi.
+  bool _detectPasswordAccount() {
     try {
-      final user = FirebaseAuth.instance.currentUser;
-      if (user == null) return false;
-      return !user.providerData.any((p) => p.providerId == 'password');
+      return _service.requiresPassword;
     } catch (_) {
-      return false;
+      return true;
     }
   }
 
@@ -71,14 +80,25 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
   bool get _isConfirmationCorrect =>
       _confirmationController.text.trim().toUpperCase() == 'HAPUS';
 
-  bool get _canDelete => !_isDeleting && _isConfirmationCorrect;
+  bool get _canDelete =>
+      !_isDeleting &&
+      _isConfirmationCorrect &&
+      (!_isPasswordAccount || _passwordController.text.isNotEmpty);
+
+  /// Kata sandi tidak disimpan; setelah percobaan yang gagal kolomnya
+  /// dikosongkan supaya tidak tertinggal di memori/kolom isian.
+  void _clearPassword() {
+    if (_passwordController.text.isNotEmpty) _passwordController.clear();
+  }
 
   Future<void> _deleteAccount() async {
     if (!_canDelete) return;
 
     setState(() => _isDeleting = true);
     try {
-      await _service.deleteAccount();
+      await _service.deleteAccount(
+        password: _isPasswordAccount ? _passwordController.text : null,
+      );
       if (!mounted) return;
 
       // Hentikan indikator loading sebelum dialog sukses tampil; kalau tidak,
@@ -93,12 +113,15 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
         (route) => false,
       );
     } on AccountDeletionException catch (e) {
+      _clearPassword();
       _showError(e.message);
     } on FirebaseAuthException catch (e) {
+      _clearPassword();
       _showError(AuthService.messageFromException(e));
     } on GoogleSignInException catch (e) {
       _showError(AuthService.messageFromGoogleException(e));
     } catch (_) {
+      _clearPassword();
       _showError(
         'Gagal menghapus akun. Periksa koneksi internet lalu coba lagi.',
       );
@@ -332,6 +355,63 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
               prefixIcon: Icons.edit_outlined,
             ),
           ),
+          if (_isPasswordAccount) ...[
+            const SizedBox(height: 16.0),
+            Text(
+              'Verifikasi kata sandi',
+              style: GoogleFonts.inter(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textDark,
+              ),
+            ),
+            const SizedBox(height: 6.0),
+            Text(
+              'Masukkan kata sandi akun Anda. Kata sandi hanya dipakai untuk '
+              'verifikasi dan tidak disimpan.',
+              style: GoogleFonts.inter(
+                fontSize: 12.5,
+                color: AppColors.textGrey,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 8.0),
+            TextField(
+              key: const Key('deleteAccountPassword'),
+              controller: _passwordController,
+              enabled: !_isDeleting,
+              obscureText: _obscurePassword,
+              autocorrect: false,
+              enableSuggestions: false,
+              style: GoogleFonts.inter(
+                fontSize: 14.0,
+                color: AppColors.textDark,
+                fontWeight: FontWeight.w600,
+              ),
+              decoration: _fieldDecoration(
+                hint: 'Kata sandi',
+                prefixIcon: Icons.lock_outline_rounded,
+                suffixIcon: IconButton(
+                  key: const Key('deleteAccountPasswordVisibility'),
+                  onPressed: _isDeleting
+                      ? null
+                      : () => setState(
+                          () => _obscurePassword = !_obscurePassword,
+                        ),
+                  tooltip: _obscurePassword
+                      ? 'Tampilkan kata sandi'
+                      : 'Sembunyikan kata sandi',
+                  icon: Icon(
+                    _obscurePassword
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                    color: AppColors.textGrey,
+                    size: 20.0,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -340,6 +420,7 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
   InputDecoration _fieldDecoration({
     required String hint,
     required IconData prefixIcon,
+    Widget? suffixIcon,
   }) {
     OutlineInputBorder border(Color color, {double width = 1.0}) {
       return OutlineInputBorder(
@@ -355,6 +436,7 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
         color: AppColors.textGrey.withAlpha(178),
       ),
       prefixIcon: Icon(prefixIcon, color: AppColors.textGrey, size: 20.0),
+      suffixIcon: suffixIcon,
       contentPadding: const EdgeInsets.symmetric(
         horizontal: 16.0,
         vertical: 16.0,

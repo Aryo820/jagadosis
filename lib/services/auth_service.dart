@@ -37,6 +37,10 @@ class AuthService {
   /// Pengguna yang sedang login, atau null jika sedang tidak login.
   User? get currentUser => _auth.currentUser;
 
+  /// Apakah ada sesi login aktif. Dipakai layanan yang hanya perlu tahu
+  /// status login tanpa memegang objek [User] (misalnya penghapusan akun).
+  bool get isSignedIn => _auth.currentUser != null;
+
   /// Mendaftarkan akun baru, menyimpan [name] sebagai nama tampilan, dan
   /// mengirim email verifikasi ke [email] agar alamat tersebut bisa dibuktikan
   /// milik pengguna.
@@ -146,6 +150,38 @@ class AuthService {
     final user = _auth.currentUser;
     if (user == null) return false;
     return user.providerData.any((p) => p.providerId == 'password');
+  }
+
+  /// Memverifikasi ulang pengguna email/kata sandi dengan [password] yang
+  /// diketik saat itu juga.
+  ///
+  /// Kata sandi hanya dipakai untuk membuat kredensial Firebase dan tidak
+  /// disimpan di mana pun. Email diambil dari akun yang sedang login, bukan
+  /// dari input pengguna, agar kredensial selalu cocok dengan sesinya.
+  /// Melempar [FirebaseAuthException] jika kata sandi salah, sesi hilang, atau
+  /// jaringan bermasalah.
+  Future<void> reauthenticateWithPassword(String password) async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw FirebaseAuthException(
+        code: 'requires-recent-login',
+        message: 'Sesi login tidak ditemukan.',
+      );
+    }
+
+    final email = user.email;
+    if (email == null || email.isEmpty) {
+      throw FirebaseAuthException(
+        code: 'invalid-credential',
+        message: 'Email akun tidak tersedia untuk verifikasi.',
+      );
+    }
+
+    final credential = EmailAuthProvider.credential(
+      email: email,
+      password: password,
+    );
+    await user.reauthenticateWithCredential(credential);
   }
 
   /// Memverifikasi ulang pengguna lewat pemilih akun Google.
