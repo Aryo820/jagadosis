@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:alarm/alarm.dart';
 import 'package:aplikasi/database/preference_handler.dart';
@@ -11,6 +12,8 @@ import 'package:aplikasi/services/notification_service.dart';
 import 'package:aplikasi/utils/app_colors.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:flutter/foundation.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -23,6 +26,21 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('id_ID', null);
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  // Build debug tidak perlu mengirim crash ke dashboard, supaya laporan dari
+  // perangkat pengguna tidak tercampur error saat ngoding.
+  if (kDebugMode) {
+    await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(false);
+  }
+
+  // Error sinkron dari framework Flutter dan error async yang tidak tertangkap
+  // diteruskan ke Crashlytics supaya crash di perangkat pengguna terlihat.
+  FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
+  PlatformDispatcher.instance.onError = (error, stack) {
+    FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+    return true;
+  };
+
   await PreferenceHandler.init();
 
   // Inisialisasi notifikasi (sekaligus menyiapkan subsistem alarm berbunyi),

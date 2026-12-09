@@ -1,7 +1,7 @@
 # CONTEXT — JagaDosis
 
 > Ringkasan project buat dibaca cepat sebelum ngoding. Sumber: `PRD_JagaDosis.md`, `pubspec.yaml`, `firestore.rules`, dan kode di `lib/`.
-> Terakhir diperbarui: 3 Des 2026.
+> Terakhir diperbarui: 9 Des 2026.
 >
 > **Aturan untuk agent:** setiap selesai mengerjakan sesuatu, update file ini. Perbaiki bagian yang berubah (status fitur, temuan, arsitektur), lalu tambahkan satu baris di bagian **Log perubahan** paling bawah.
 
@@ -10,15 +10,15 @@
 **JagaDosis** adalah aplikasi Flutter (Android + iOS) untuk pengingat minum obat. Fiturnya: alarm layar penuh, pelacakan kepatuhan harian, riwayat konsumsi, dan profil medis. Semua UI berbahasa Indonesia.
 
 - Package Dart: `aplikasi` (import pakai `package:aplikasi/...`)
-- Versi: `1.0.0+6`, Dart SDK `^3.11.5`
-- Firebase project: `jagadosis-cfc6e` (Auth + Firestore). Belum ada Storage, Crashlytics, atau Cloud Functions.
-- Status (menurut PRD): Sprint 1–6 selesai, sekarang tahap QA internal.
+- Versi: `1.0.2+8`, Dart SDK `^3.11.5`
+- Firebase project: `jagadosis-cfc6e` (Auth + Firestore + Crashlytics). Belum ada Storage, Analytics, atau Cloud Functions.
+- Status: sudah rilis di Play Store; QA & pengembangan lanjutan tetap jalan (PRD Sprint 1–6 selesai).
 
 ## Stack
 
 | Kebutuhan | Package |
 |---|---|
-| Backend | `firebase_core`, `firebase_auth`, `google_sign_in`, `cloud_firestore` |
+| Backend | `firebase_core`, `firebase_auth`, `google_sign_in`, `cloud_firestore`, `firebase_crashlytics` |
 | Alarm bunyi jam-H (layar penuh) | `alarm` ^5 |
 | Notifikasi pra-pengingat (30 & 15 menit sebelum) | `flutter_local_notifications`, `timezone`, `flutter_timezone` |
 | Cache lokal | `shared_preferences` |
@@ -43,7 +43,7 @@ lib/
 │   └── user_profile_repository.dart   # users/{uid}
 ├── services/
 │   ├── auth_service.dart          # wrapper FirebaseAuth (+Google) + pesan error Indonesia
-│   ├── account_deletion_service.dart # hapus akun: verifikasi Google (opsional), hapus data, bersihkan perangkat
+│   ├── account_deletion_service.dart # hapus akun: reauth (password/Google) → hapus data → bersihkan perangkat
 │   ├── profile_service.dart       # sinkron profil Firestore ⇄ cache prefs
 │   ├── notification_service.dart  # FAÇADE: notif pra-pengingat + mendelegasikan ke AlarmService
 │   ├── alarm_service.dart         # alarm one-shot, emulasi harian, snooze, resolveSlot
@@ -163,9 +163,9 @@ sequenceDiagram
 
 | Item | Keterangan |
 |---|---|
-| Crashlytics / Analytics | Dijadikan metrik di PRD (BO-01, NFR-R02), tapi package-nya belum dipasang |
-| Link web hapus akun | Google Play mewajibkan tautan web untuk permintaan hapus akun dari luar aplikasi; belum dibuat (fitur hapus akun di dalam app sudah ada) |
-| Test | Unit & widget test untuk `MedicineModel`, `StreakCalculator`, `AlarmService`/`NotificationService`, `HomePage` schedule/rollover filter, `MedicineFormPage`, `AuthService`/UI Google Sign-In, halaman hapus akun, plus smoke test splash (total 40 test). Belum ada test untuk repository Firestore |
+| Analytics | Crashlytics sudah terpasang (hanya aktif di build release); Analytics belum, jadi metrik retensi/event PRD (BO-01) belum ada |
+| Link web hapus akun | Halaman **live di https://jagadosis-cfc6e.web.app** (deploy 8 Des 2026, Google Form terpasang). Site terpisah `hapus-akun-jagadosis.web.app` belum dibuat (404), jadi pakai URL default. **Belum didaftarkan di Play Console**: deklarasi Keamanan data masih dijawab "Tidak", jadi pertanyaan URL hapus akun tidak muncul. File: `E:\web\hapus-akun-jagadosis\public\*` |
+| Test | Unit & widget test untuk `MedicineModel`, `StreakCalculator`, `AlarmService`/`NotificationService`, `HomePage` schedule/rollover filter, `MedicineFormPage`, `AuthService`/UI Google Sign-In, halaman hapus akun, plus smoke test splash (total 52 test). Belum ada test untuk repository Firestore |
 | Sinkron cloud untuk kontak darurat & foto | Masih lokal saja, jadi hilang kalau ganti perangkat |
 | Field terstruktur untuk sediaan / relasi makan | Masih digabung di string `dose`. Rawan rusak kalau format string-nya berubah |
 | Fitur premium PRD (laporan PDF, reminder keluarga, wearable) | Baru sebatas rencana (BF-02) |
@@ -176,6 +176,9 @@ sequenceDiagram
 - ~~**Kontak darurat tidak dihapus waktu logout.**~~ ✅ Sudah diperbaiki 2026-12-02: `PreferenceHandler.logOut()` sekarang ikut menghapus `_keyEmergencyContacts`.
 - Hapus obat tidak ikut menghapus history-nya. Ini kemungkinan memang disengaja supaya riwayat tetap ada.
 - `enableNotification` disimpan sebagai int 0/1 (warisan SQLite), bukan bool.
+- **Google Form hapus akun masih meminta login Google** (banner "Sign in to Google to save your progress"), jadi pengguna tanpa akun Google tidak bisa mengajukan lewat web. Matikan "Batasi 1 respons" dan "Kumpulkan alamat email" di Setelan → Respons.
+- **Teks legal vs Data safety:** kebijakan privasi menyebut kontak darurat ikut dikumpulkan (padahal lokal di SharedPreferences), sedangkan pusat bantuan bilang data tidak diunggah ke server (padahal tersimpan di Firestore). Selaraskan sebelum deklarasi Keamanan data dikirim.
+- **Peringatan Built-in Kotlin:** Flutter 3.50.1 memperingatkan `alarm`, `firebase_auth`, `firebase_core`, dan `firebase_crashlytics` masih memakai Kotlin Gradle Plugin. Flutter versi berikutnya akan menolak build sampai plugin/konfigurasi dimigrasi.
 
 ## Perintah umum
 
@@ -193,6 +196,7 @@ firebase deploy --only firestore:rules   # deploy rules
 - Alarm: `lib/services/alarm_service.dart`, `lib/services/notification_service.dart`, `lib/screens/alarm/alarm_ring_page.dart`, `lib/main.dart`
 - Data / Firebase: `lib/repositories/*`, `firestore.rules`
 - Auth: `lib/services/auth_service.dart`, `lib/screens/auth/*`, `lib/utils/email_verification_guard.dart`
+- Halaman web hapus akun: `E:\web\hapus-akun-jagadosis\public\index.html`, `config.js` (form/email/tautan), `README.md` (SOP admin)
 
 ## Log perubahan
 
@@ -213,3 +217,8 @@ firebase deploy --only firestore:rules   # deploy rules
 | 2026-12-03 | Fitur hapus akun permanen: halaman `delete_account_page.dart` (peringatan, password/Google, ketik `HAPUS`), `account_deletion_service.dart` (re-auth → hapus medicines/history/profil → hapus akun Auth → bersihkan notifikasi & prefs), tombol "Hapus Akun" di `profile_page.dart`, `deleteAllForUser()` di repository, rules delete tanpa syarat verifikasi, + `test/delete_account_test.dart` (40 test lulus). **Perlu `firebase deploy --only firestore:rules`** |
 | 2026-12-03 | Hapus akun disederhanakan (opsi B): kolom password dihapus, cukup ketik `HAPUS`; akun Google tetap lewat pemilih akun; bila sesi email terlalu lama, data sudah terhapus tapi akun Auth perlu dihapus ulang setelah login — `delete_account_page.dart`, `account_deletion_service.dart`, `auth_service.dart`, `test/delete_account_test.dart` |
 | 2026-12-03 | Fix alur hapus akun: reauth wajib sebelum hapus data. Akun email memasukkan kata sandi (`AuthService.reauthenticateWithPassword` + `EmailAuthProvider.credential`), akun Google tetap pemilih akun; tombol baru aktif setelah `HAPUS` + password; password tidak disimpan/di-log; + 16 test (`auth_service.dart`, `account_deletion_service.dart`, `delete_account_page.dart`, `test/delete_account_test.dart`; 52 test lulus) |
+| 2026-12-05 | Draf halaman web hapus akun untuk kebijakan Play Store: struktur, teks Indonesia, field Google Form, SOP admin, template email, dan panduan deploy Firebase Hosting di `E:\web\hapus-akun-jagadosis\README.md` (belum di-deploy) |
+| 2026-12-09 | Halaman hapus akun live di Firebase Hosting **https://jagadosis-cfc6e.web.app** (deploy 8 Des): `public/index.html`, `styles.css`, `app.js`, `config.js`, `404.html`; Google Form `forms.gle/kEojzGDNCrQvd1qU9` terpasang. Catatan: `hapus-akun-jagadosis.web.app` masih 404, `supportEmail`/`privacyUrl`/`termsUrl` kosong, canonical masih menunjuk site yang belum ada |
+| 2026-12-09 | Temuan Play Console: pertanyaan URL hapus akun tidak muncul karena "Keamanan data" dijawab **Tidak**. Perbaikan: jawab **Ya**, deklarasikan Nama/Alamat email/ID pengguna/Info pribadi lainnya/Info kesehatan (dikumpulkan, tidak dibagikan, terenkripsi), lalu isi `https://jagadosis-cfc6e.web.app` dan centang "Di aplikasi" + "Tautan web" |
+| 2026-12-09 | Crashlytics aktif: `firebase_crashlytics` 5.4.1 (6.x butuh Firebase Core 5), plugin Gradle 3.0.8, handler `FlutterError.onError` + `PlatformDispatcher.onError` di `main.dart`; pengiriman dimatikan di build debug. `flutter analyze` bersih, 52 test lulus, build APK debug & release sukses. Versi dinaikkan ke `1.0.2+8`; rilis baru diperlukan agar aktif di Play |
+| 2026-12-09 | Rapikan info analyzer `curly_braces_in_flow_control_structures` di `alarm_sound_page.dart` |

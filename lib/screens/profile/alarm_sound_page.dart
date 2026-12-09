@@ -117,8 +117,9 @@ class _AlarmSoundPageState extends State<AlarmSoundPage> {
     try {
       final result = await FilePicker.platform.pickFiles(type: FileType.audio);
       final sourcePath = result?.files.single.path;
-      if (sourcePath == null)
+      if (sourcePath == null) {
         return; // Dibatalkan atau path tidak dapat diakses.
+      }
 
       final relativePath = await AlarmService.importCustomSound(sourcePath);
       final name = result!.files.single.name;
