@@ -124,8 +124,8 @@ class _AlarmRingPageState extends State<AlarmRingPage>
 
     final medicine = _medicine;
     if (medicine != null) {
-      // Penulisan data bisa gagal (mis. permission-denied saat email belum
-      // terverifikasi). Apa pun hasilnya, alarm HARUS tetap dihentikan di
+      // Penulisan data bisa gagal (mis. permission-denied atau gangguan
+      // jaringan). Apa pun hasilnya, alarm HARUS tetap dihentikan di
       // bawah — kalau tidak, exception di sini membuat alarm berbunyi terus
       // sementara kedua tombol sudah terkunci oleh _finalizing.
       try {
@@ -468,7 +468,9 @@ class _AlarmRingPageState extends State<AlarmRingPage>
                     ),
                   ],
                 ),
-                if (_resolved && _medicine != null && _medicine!.tracksStock) ...[
+                if (_resolved &&
+                    _medicine != null &&
+                    _medicine!.tracksStock) ...[
                   const SizedBox(height: 12),
                   Container(
                     padding: const EdgeInsets.symmetric(

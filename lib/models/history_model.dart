@@ -2,7 +2,8 @@ class HistoryModel {
   final String id;
   final String medicineName;
   final DateTime takenAt; // Waktu saat obat dikonsumsi
-  final String status;    // Status konsumsi obat (misal: 'taken' = diminum, 'missed' = terlewat)
+  final String
+  status; // Status konsumsi obat (misal: 'taken' = diminum, 'missed' = terlewat)
 
   // Constructor dengan parameter wajib (required) dan aman terhadap null (null safety)
   HistoryModel({

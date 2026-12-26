@@ -54,16 +54,10 @@ class _LoginPageState extends State<LoginPage> {
       } catch (_) {}
     }
 
-    // Segarkan cache lokal dari Firestore (nama + data medis yang mungkin
-    // diisi di perangkat lain). Sifatnya best-effort: gangguan sinkronisasi
-    // tidak boleh menghalangi login — data dasar yang disimpan di atas tetap dipakai.
     try {
       await _profileService.pullIntoCache();
     } catch (_) {}
 
-    // Jadwalkan ulang pengingat untuk perangkat ini berdasarkan daftar obat
-    // pengguna di Firestore (misalnya saat login pertama di HP baru). Dijalankan
-    // tanpa ditunggu agar tidak memperlambat perpindahan ke dashboard.
     unawaited(NotificationService().rescheduleAll());
 
     if (!mounted) return;

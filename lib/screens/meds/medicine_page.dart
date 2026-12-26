@@ -4,7 +4,6 @@ import 'package:aplikasi/screens/meds/medicine_form_page.dart';
 import 'package:aplikasi/services/medicine_events.dart';
 import 'package:aplikasi/services/notification_service.dart';
 import 'package:aplikasi/utils/app_colors.dart';
-import 'package:aplikasi/utils/email_verification_guard.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -70,9 +69,6 @@ class _MedsPageState extends State<MedsPage> {
   /// Membuka dialog isi ulang stok obat, menyimpan ke Firestore, dan memperbarui
   /// notifikasi stok menipis.
   Future<void> _showRefillDialog(MedicineModel medicine) async {
-    if (!await EmailVerificationGuard.ensureVerified(context)) return;
-    if (!mounted) return;
-
     final controller = TextEditingController(text: '10');
     final int? addedAmount = await showDialog<int>(
       context: context,
@@ -292,8 +288,6 @@ class _MedsPageState extends State<MedsPage> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
-          if (!await EmailVerificationGuard.ensureVerified(context)) return;
-          if (!context.mounted) return;
           final result = await Navigator.push(
             context,
             MaterialPageRoute(builder: (context) => const MedicineFormPage()),
@@ -464,7 +458,10 @@ class _MedsPageState extends State<MedsPage> {
         ),
       );
     } else if (medicine.isNotStartedYet() && medicine.startDateTime != null) {
-      final startStr = DateFormat('d MMM', 'id_ID').format(medicine.startDateTime!);
+      final startStr = DateFormat(
+        'd MMM',
+        'id_ID',
+      ).format(medicine.startDateTime!);
       badges.add(
         _buildInfoBadge(
           icon: Icons.schedule_rounded,
@@ -580,7 +577,9 @@ class _MedsPageState extends State<MedsPage> {
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 16.0,
                       fontWeight: FontWeight.bold,
-                      color: isExpired ? AppColors.textGrey : AppColors.textDark,
+                      color: isExpired
+                          ? AppColors.textGrey
+                          : AppColors.textDark,
                     ),
                   ),
                   const SizedBox(height: 4.0),
@@ -589,7 +588,9 @@ class _MedsPageState extends State<MedsPage> {
                     style: GoogleFonts.inter(
                       fontSize: 13.0,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textDark.withAlpha(isExpired ? 140 : 200),
+                      color: AppColors.textDark.withAlpha(
+                        isExpired ? 140 : 200,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 2.0),
@@ -770,20 +771,13 @@ class _MedsPageState extends State<MedsPage> {
                               onTap: () async {
                                 // Tutup bottom sheet dulu. Ini me-`pop` route
                                 // sheet sehingga `context` di sini (milik sheet)
-                                // langsung unmounted.
+                                // langsung unmounted. Karena itu, navigasi
+                                // HARUS memakai `context` halaman (`this.context`
+                                // milik State), bukan `context` sheet yang sudah
+                                // mati. Memakai context sheet membuat
+                                // `Navigator.push` tak pernah jalan dan form
+                                // edit tak pernah terbuka.
                                 Navigator.pop(context);
-                                // Karena itu, guard & navigasi HARUS memakai
-                                // context halaman (`this.context` milik State),
-                                // bukan `context` sheet yang sudah mati. Memakai
-                                // context sheet membuat `context.mounted` bernilai
-                                // false sehingga `Navigator.push` tak pernah jalan
-                                // dan form edit tak pernah terbuka.
-                                if (!mounted) return;
-                                if (!await EmailVerificationGuard.ensureVerified(
-                                  this.context,
-                                )) {
-                                  return;
-                                }
                                 if (!mounted) return;
                                 final result = await Navigator.push(
                                   this.context,

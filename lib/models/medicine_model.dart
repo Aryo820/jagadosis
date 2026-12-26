@@ -8,48 +8,26 @@ class MedicineModel {
   final String dose;
   final String scheduleTime;
 
-  /// Status konsumsi untuk tiap slot waktu, disimpan dipisah koma dan sejajar
-  /// dengan [scheduleTime]. Untuk obat yang diminum dua kali sehari nilainya
-  /// seperti "taken, pending" — satu token untuk tiap jadwal. Data lama yang
-  /// hanya menyimpan satu token (misal "pending") tetap terbaca benar lewat
-  /// [slotStatuses].
   final String status;
   final String statusDate;
   final bool enableNotification;
 
-  /// Waktu obat ini pertama kali ditambahkan. Dipakai agar slot dosis yang
-  /// jamnya sudah lewat *sebelum* obat dibuat tidak langsung ditandai 'missed'
-  /// (terlewat) — melainkan dihitung mulai dari jadwal berikutnya.
   final DateTime createdAt;
 
-  /// Pola jadwal pengulangan:
-  ///   * [scheduleDaily] ('daily') — setiap hari (default, kompatibel data lama)
-  ///   * [scheduleSpecificDays] ('specific_days') — hari tertentu dalam seminggu
-  ///   * [scheduleInterval] ('interval') — tiap [intervalDays] hari
   final String scheduleType;
 
-  /// Daftar hari aktif untuk [scheduleSpecificDays], memakai konvensi
-  /// [DateTime.weekday] (`1` = Senin .. `7` = Minggu).
   final List<int> scheduleDays;
 
-  /// Jarak hari pengulangan untuk [scheduleInterval] (misal `2` = tiap 2 hari).
   final int intervalDays;
 
-  /// Tanggal mulai pengobatan dalam format `yyyy-MM-dd`, atau null jika mulai
-  /// sejak [createdAt].
   final String? startDate;
 
-  /// Tanggal selesai pengobatan dalam format `yyyy-MM-dd`, atau null jika
-  /// pengobatan bersifat rutin tanpa batas akhir.
   final String? endDate;
 
-  /// Sisa stok obat saat ini, atau null jika pengguna tidak melacak stok obat ini.
   final int? stock;
 
-  /// Jumlah stok yang dikurangi setiap kali satu dosis diminum (default `1`).
   final int stockPerDose;
 
-  /// Ambang batas pengingat isi ulang (peringatan muncul saat `stock <= refillThreshold`).
   final int? refillThreshold;
 
   MedicineModel({
@@ -168,12 +146,6 @@ class MedicineModel {
     return end.difference(effectiveStart).inDays + 1;
   }
 
-  /// Mencari kemunculan jadwal valid berikutnya untuk jam [hour]:[minute]
-  /// setelah [now], menghormati [startDate], [endDate], dan [scheduleType].
-  ///
-  /// Set [skipToday] ke true jika slot hari ini sudah dikonfirmasi (taken/missed)
-  /// sehingga pencarian dimulai dari besok. Mengembalikan null jika obat sudah
-  /// selesai atau tidak ada lagi jadwal yang memenuhi hingga [endDate].
   DateTime? nextOccurrence(
     int hour,
     int minute, {
@@ -218,12 +190,7 @@ class MedicineModel {
       final minute = int.tryParse(parts[1]);
       if (hour == null || minute == null) continue;
 
-      final next = nextOccurrence(
-        hour,
-        minute,
-        now: now,
-        skipToday: skipToday,
-      );
+      final next = nextOccurrence(hour, minute, now: now, skipToday: skipToday);
       if (next != null && (earliest == null || next.isBefore(earliest))) {
         earliest = next;
       }
@@ -244,8 +211,9 @@ class MedicineModel {
           6: 'Sab',
           7: 'Min',
         };
-        final sorted = scheduleDays.where((d) => d >= 1 && d <= 7).toSet().toList()
-          ..sort();
+        final sorted =
+            scheduleDays.where((d) => d >= 1 && d <= 7).toSet().toList()
+              ..sort();
         if (sorted.isEmpty || sorted.length == 7) return 'Setiap Hari';
         return sorted.map((d) => labels[d]!).join(', ');
       case scheduleInterval:

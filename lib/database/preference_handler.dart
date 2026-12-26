@@ -74,30 +74,42 @@ class PreferenceHandler {
   }
 
   // --- HELPER DATA DIRI ---
-  static Future<void> saveBirthDate(String date) async => await _prefs.setString(_keyUserBirthDate, date);
+  static Future<void> saveBirthDate(String date) async =>
+      await _prefs.setString(_keyUserBirthDate, date);
   static String get userBirthDate => _prefs.getString(_keyUserBirthDate) ?? '';
 
-  static Future<void> saveGender(String gender) async => await _prefs.setString(_keyUserGender, gender);
+  static Future<void> saveGender(String gender) async =>
+      await _prefs.setString(_keyUserGender, gender);
   static String get userGender => _prefs.getString(_keyUserGender) ?? '';
 
-  static Future<void> saveBloodType(String bloodType) async => await _prefs.setString(_keyUserBloodType, bloodType);
+  static Future<void> saveBloodType(String bloodType) async =>
+      await _prefs.setString(_keyUserBloodType, bloodType);
   static String get userBloodType => _prefs.getString(_keyUserBloodType) ?? '';
 
-  static Future<void> saveAllergies(String allergies) async => await _prefs.setString(_keyUserAllergies, allergies);
+  static Future<void> saveAllergies(String allergies) async =>
+      await _prefs.setString(_keyUserAllergies, allergies);
   static String get userAllergies => _prefs.getString(_keyUserAllergies) ?? '';
 
   // --- HELPER PENGATURAN NOTIFIKASI ---
-  static Future<void> setNotificationGlobal(bool value) async => await _prefs.setBool(_keyNotificationGlobal, value);
-  static bool get notificationGlobal => _prefs.getBool(_keyNotificationGlobal) ?? true;
+  static Future<void> setNotificationGlobal(bool value) async =>
+      await _prefs.setBool(_keyNotificationGlobal, value);
+  static bool get notificationGlobal =>
+      _prefs.getBool(_keyNotificationGlobal) ?? true;
 
-  static Future<void> setNotificationSound(bool value) async => await _prefs.setBool(_keyNotificationSound, value);
-  static bool get notificationSound => _prefs.getBool(_keyNotificationSound) ?? true;
+  static Future<void> setNotificationSound(bool value) async =>
+      await _prefs.setBool(_keyNotificationSound, value);
+  static bool get notificationSound =>
+      _prefs.getBool(_keyNotificationSound) ?? true;
 
-  static Future<void> setNotificationVibration(bool value) async => await _prefs.setBool(_keyNotificationVibration, value);
-  static bool get notificationVibration => _prefs.getBool(_keyNotificationVibration) ?? true;
+  static Future<void> setNotificationVibration(bool value) async =>
+      await _prefs.setBool(_keyNotificationVibration, value);
+  static bool get notificationVibration =>
+      _prefs.getBool(_keyNotificationVibration) ?? true;
 
-  static Future<void> setNotificationSnooze(int minutes) async => await _prefs.setInt(_keyNotificationSnooze, minutes);
-  static int get notificationSnooze => _prefs.getInt(_keyNotificationSnooze) ?? 10; // Default 10 menit
+  static Future<void> setNotificationSnooze(int minutes) async =>
+      await _prefs.setInt(_keyNotificationSnooze, minutes);
+  static int get notificationSnooze =>
+      _prefs.getInt(_keyNotificationSnooze) ?? 10; // Default 10 menit
 
   /// Menyimpan path nada dering alarm sekaligus label tampilannya bersamaan,
   /// supaya penjadwal (scheduler) dan UI tidak pernah tidak sinkron.
@@ -106,12 +118,16 @@ class PreferenceHandler {
     await _prefs.setString(_keyAlarmSoundName, name);
   }
 
-  static String get alarmSound => _prefs.getString(_keyAlarmSound) ?? defaultAlarmSound;
-  static String get alarmSoundName => _prefs.getString(_keyAlarmSoundName) ?? defaultAlarmSoundName;
+  static String get alarmSound =>
+      _prefs.getString(_keyAlarmSound) ?? defaultAlarmSound;
+  static String get alarmSoundName =>
+      _prefs.getString(_keyAlarmSoundName) ?? defaultAlarmSoundName;
 
   // --- HELPER KONTAK DARURAT ---
-  static Future<void> saveEmergencyContacts(String jsonString) async => await _prefs.setString(_keyEmergencyContacts, jsonString);
-  static String get emergencyContacts => _prefs.getString(_keyEmergencyContacts) ?? '[]';
+  static Future<void> saveEmergencyContacts(String jsonString) async =>
+      await _prefs.setString(_keyEmergencyContacts, jsonString);
+  static String get emergencyContacts =>
+      _prefs.getString(_keyEmergencyContacts) ?? '[]';
 
   static Future<void> logOut() async {
     await _prefs.remove(_keyIsLogin);

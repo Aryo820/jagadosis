@@ -105,7 +105,9 @@ class StreakCalculator {
     final todayEntry = byDay[today];
     final hasMissedToday = (todayEntry?.missed ?? 0) > 0;
 
-    final activeMedsToday = medicines.where((m) => m.isActiveOn(today)).toList();
+    final activeMedsToday = medicines
+        .where((m) => m.isActiveOn(today))
+        .toList();
     final bool allSlotsTakenToday;
     if (activeMedsToday.isNotEmpty) {
       allSlotsTakenToday = activeMedsToday.every(

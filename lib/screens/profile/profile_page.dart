@@ -10,7 +10,6 @@ import 'package:aplikasi/screens/profile/notification_settings_page.dart';
 import 'package:aplikasi/services/auth_service.dart';
 import 'package:aplikasi/services/notification_service.dart';
 import 'package:aplikasi/utils/app_colors.dart';
-import 'package:aplikasi/utils/email_verification_guard.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -361,15 +360,7 @@ class _ProfilePageState extends State<ProfilePage> {
               child: Column(
                 children: [
                   GestureDetector(
-                    onTap: () async {
-                      if (!await EmailVerificationGuard.ensureVerified(
-                        context,
-                      )) {
-                        return;
-                      }
-                      if (!mounted) return;
-                      _showPhotoOptions();
-                    },
+                    onTap: _showPhotoOptions,
                     child: Stack(
                       children: [
                         Container(
@@ -637,10 +628,6 @@ class _ProfilePageState extends State<ProfilePage> {
               Icons.person_outline_rounded,
               AppColors.medicalBlue,
               onTap: () async {
-                if (!await EmailVerificationGuard.ensureVerified(context)) {
-                  return;
-                }
-                if (!context.mounted) return;
                 final updated = await Navigator.push(
                   context,
                   MaterialPageRoute(builder: (context) => const DataDiriPage()),

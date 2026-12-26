@@ -39,8 +39,6 @@ class _RegisterPageState extends State<RegisterPage> {
 
   bool get _isBusy => _isLoading || _isGoogleLoading;
 
-  // Disimpan sebagai field kelas (bukan dibuat langsung di dalam build) agar
-  // bisa di-dispose dengan benar dan tidak dibuat ulang setiap kali setState.
   late final TapGestureRecognizer _policyTapRecognizer = TapGestureRecognizer()
     ..onTap = () => context.push(const PrivacyPolicyPage());
   late final TapGestureRecognizer _termsTapRecognizer = TapGestureRecognizer()
@@ -59,11 +57,6 @@ class _RegisterPageState extends State<RegisterPage> {
         password: _passwordController.text,
       );
 
-      // Buat dokumen profil awal di Firestore selagi pengguna masih login
-      // (aturan keamanan mengharuskan penulisan dilakukan oleh akun itu
-      // sendiri). Tombol daftar hanya aktif jika _agreedToPolicy bernilai true,
-      // jadi mencatat versi kebijakan yang disetujui di sini menghasilkan jejak
-      // persetujuan yang benar.
       await _profileService.createInitial(
         name: name,
         email: email,
@@ -71,17 +64,13 @@ class _RegisterPageState extends State<RegisterPage> {
         termsVersion: termsVersion,
       );
 
-      // Firebase otomatis login-kan akun baru. Logout lagi agar kondisi aplikasi
-      // tetap konsisten dengan alur "silakan login" di bawah (dan supaya AuthGate
-      // tidak langsung membuka dashboard saat aplikasi dibuka berikutnya).
       await _authService.signOut();
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Pendaftaran berhasil! Kami telah mengirim link verifikasi ke '
-            'email Anda. Silakan cek kotak masuk (dan folder spam), lalu masuk.',
+            'Pendaftaran berhasil! Silakan masuk dengan akun Anda.',
           ),
           backgroundColor: AppColors.wellnessGreen,
           duration: Duration(seconds: 6),
@@ -117,8 +106,6 @@ class _RegisterPageState extends State<RegisterPage> {
 
       await PreferenceHandler.saveUser(name, email);
 
-      // Simpan profil awal + jejak persetujuan kebijakan privasi & ketentuan
-      // (merge di Firestore sehingga tidak menimpa data medis jika akun lama).
       try {
         await _profileService.createInitial(
           name: name,

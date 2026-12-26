@@ -3,18 +3,13 @@ import 'package:aplikasi/models/history_model.dart';
 import 'package:aplikasi/models/medicine_model.dart';
 import 'package:aplikasi/repositories/history_repository.dart';
 import 'package:aplikasi/repositories/medicine_repository.dart';
-import 'package:aplikasi/services/auth_service.dart';
 import 'package:aplikasi/services/medicine_events.dart';
 import 'package:aplikasi/services/notification_service.dart';
 import 'package:aplikasi/utils/app_colors.dart';
-import 'package:aplikasi/utils/email_verification_guard.dart';
 import 'package:aplikasi/utils/streak_calculator.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Satu jadwal dosis: satu obat pada salah satu jam terjadwalnya.
-/// Obat yang diminum dua kali sehari menghasilkan dua [HomeDoseSlot], masing-masing
-/// dengan status sendiri sehingga bisa ditandai diminum/terlewat secara terpisah.
 class HomeDoseSlot {
   final MedicineModel medicine;
   final int timeIndex;
@@ -28,8 +23,6 @@ class HomeDoseSlot {
     required this.status,
   });
 
-  /// Jumlah menit sejak tengah malam untuk jam slot ini, atau null bila format
-  /// jamnya tidak bisa dibaca.
   int? get minutesOfDay {
     final parts = time.split(':');
     if (parts.length != 2) return null;
@@ -40,8 +33,6 @@ class HomeDoseSlot {
   }
 }
 
-/// Ringkasan jadwal hari ini yang sudah menyaring obat aktif berdasarkan durasi
-/// dan jadwal fleksibel, beserta daftar obat aktif yang stoknya menipis/habis.
 class HomeScheduleSummary {
   final int activeTodayCount;
   final int totalSlotsToday;
@@ -58,15 +49,10 @@ class HomeScheduleSummary {
   });
 }
 
-/// Menentukan apakah obat [med] perlu di-backfill riwayat `missed`-nya saat
-/// pergantian hari untuk tanggal [backfillDate]. Hari libur jadwal fleksibel
-/// atau tanggal di luar rentang durasi pengobatan dilewati.
 bool shouldBackfillMissedOnDate(MedicineModel med, DateTime backfillDate) {
   return med.isActiveOn(backfillDate);
 }
 
-/// Menghitung ringkasan jadwal aktif hari ini, persentase kepatuhan, slot
-/// pending terdekat, serta daftar obat aktif yang stoknya menipis/habis.
 HomeScheduleSummary computeHomeScheduleSummary(
   List<MedicineModel> medicines, {
   DateTime? now,
@@ -141,7 +127,6 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   final MedicineRepository _medicineRepo = MedicineRepository();
   final HistoryRepository _historyRepo = HistoryRepository();
-  final AuthService _authService = AuthService();
 
   List<MedicineModel> _medicines = [];
   List<MedicineModel> _lowStockMedicines = [];
@@ -150,13 +135,11 @@ class _HomePageState extends State<HomePage> {
   HomeDoseSlot? _nextPendingSlot;
   int _adherencePercent = 0;
   StreakStats _streakStats = StreakStats.empty;
-  bool _emailVerified = true;
 
   @override
   void initState() {
     super.initState();
     _loadData();
-    _refreshVerificationStatus();
     // Muat ulang saat sebuah dosis dikonfirmasi dari tempat lain (mis. layar
     // alarm berbunyi) supaya jadwal ikut ter-update tanpa perlu pindah tab.
     medicineDataRevision.addListener(_onMedicineDataChanged);
@@ -172,20 +155,6 @@ class _HomePageState extends State<HomePage> {
     if (mounted) _loadData();
   }
 
-  /// Memperbarui status verifikasi akun dari server, sehingga banner peringatan
-  /// hilang saat halaman home dibuka lagi setelah user mengeklik link verifikasi.
-  Future<void> _refreshVerificationStatus() async {
-    try {
-      await _authService.reloadCurrentUser();
-    } catch (_) {}
-    if (!mounted) return;
-    setState(() => _emailVerified = _authService.isEmailVerified);
-  }
-
-  /// Mengembalikan true jika slot dosis pada jam "HH:mm" tertentu harus ditandai
-  /// 'missed' (terlewat): jamnya sudah lewat hari ini DAN jadwalnya jatuh
-  /// *setelah* obat dibuat. Obat yang ditambahkan setelah jam slot hari ini tidak
-  /// langsung dianggap terlewat — cukup dimulai dari kemunculan berikutnya.
   bool _shouldMarkMissed(String hhmm, DateTime createdAt) {
     final parts = hhmm.split(':');
     if (parts.length != 2) return false;
@@ -199,10 +168,6 @@ class _HomePageState extends State<HomePage> {
     return slotToday.isBefore(now) && !slotToday.isBefore(createdAt);
   }
 
-  /// Memeriksa setiap slot dosis yang masih 'pending' pada obat yang aktif hari
-  /// ini dan menandainya 'missed' bila jam jadwalnya sudah lewat. Obat yang
-  /// sedang hari libur (jadwal fleksibel), belum mulai, atau sudah selesai
-  /// dilewati supaya tidak menghasilkan catatan terlewat palsu.
   Future<void> _checkAndMarkMissed(List<MedicineModel> medicines) async {
     final today = MedicineModel.dateOnly(DateTime.now());
     for (final med in medicines) {
@@ -318,25 +283,18 @@ class _HomePageState extends State<HomePage> {
     return updatedMedicines;
   }
 
-  /// Memperbarui daftar obat, menghitung persentase kepatuhan hari ini (hanya
-  /// dari obat aktif), streak kepatuhan, dan slot dosis pending terdekat.
   Future<void> _loadData() async {
     setState(() {
       _isLoading = true;
     });
     try {
-      // Tahap pertama: deteksi dan tandai slot dosis pending yang sudah lewat
-      // jadwal sebagai terlewat (missed)
       final rawList = await _medicineRepo.getAllMedicines();
       final todayList = await _rollOverOldStatuses(rawList);
       await _checkAndMarkMissed(todayList);
 
-      // Ambil ulang data setelah kemungkinan ada perubahan status
       final list = await _medicineRepo.getAllMedicines();
       final summary = computeHomeScheduleSummary(list);
 
-      // Hitung streak dari riwayat 90 hari terakhir (best-effort agar kegagalan
-      // query riwayat tidak memblokir tampilan jadwal utama).
       StreakStats streak = _streakStats;
       try {
         final recentHistories = await _historyRepo.getHistoriesSince(
@@ -366,9 +324,6 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  /// Menandai satu slot dosis sebagai diminum, mengurangi stok bila dilacak,
-  /// mencatat ke riwayat, memicu peringatan stok menipis jika perlu, lalu
-  /// memuat ulang tampilan.
   Future<void> _markSlotAsTaken(HomeDoseSlot slot) async {
     // 1. Perbarui status slot ini + kurangi stok (idempoten).
     final updatedMed = slot.medicine.copyWithSlotTaken(slot.timeIndex);
@@ -444,8 +399,10 @@ class _HomePageState extends State<HomePage> {
     final hour = DateTime.now().hour;
     if (hour < 12) {
       return 'Pagi';
-    } else if (hour < 18) {
+    } else if (hour < 15) {
       return 'Siang';
+    } else if (hour < 18) {
+      return 'Sore';
     } else {
       return 'Malam';
     }
@@ -456,10 +413,7 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       backgroundColor: AppColors.backgroundBlue,
       body: RefreshIndicator(
-        onRefresh: () async {
-          await _loadData();
-          await _refreshVerificationStatus();
-        },
+        onRefresh: _loadData,
         color: AppColors.medicalBlue,
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -487,12 +441,6 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
               const SizedBox(height: 20.0),
-
-              // Banner verifikasi email — hanya muncul selagi akun belum diverifikasi.
-              if (!_emailVerified) ...[
-                _buildVerificationBanner(),
-                const SizedBox(height: 20.0),
-              ],
 
               // Bagian progres kepatuhan
               Container(
@@ -630,124 +578,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  /// Banner peringatan yang muncul di layar home selagi email akun belum
-  /// diverifikasi. Menjelaskan kenapa sebagian fitur terkunci, serta menyediakan
-  /// tombol kirim ulang sekali tap dan cara memeriksa ulang status setelah
-  /// verifikasi lewat browser.
-  Widget _buildVerificationBanner() {
-    const amber = Color(0xFF934700);
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16.0),
-      decoration: BoxDecoration(
-        color: amber.withAlpha(20),
-        borderRadius: BorderRadius.circular(16.0),
-        border: Border.all(color: amber.withAlpha(60)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.mark_email_unread_outlined,
-                color: amber,
-                size: 22,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Email belum diverifikasi',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 14.0,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textDark,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6.0),
-          Text(
-            'Verifikasi email Anda untuk membuka fitur tambah/ubah obat dan '
-            'melengkapi data diri. Cek kotak masuk & folder spam.',
-            style: GoogleFonts.inter(
-              fontSize: 12.5,
-              height: 1.4,
-              color: AppColors.textGrey,
-            ),
-          ),
-          const SizedBox(height: 12.0),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () =>
-                      EmailVerificationGuard.resendVerificationEmail(context),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: amber,
-                    side: const BorderSide(color: amber),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10.0),
-                    ),
-                  ),
-                  child: Text(
-                    'Kirim Ulang',
-                    style: GoogleFonts.inter(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13.0,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10.0),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: () async {
-                    await _refreshVerificationStatus();
-                    if (!mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          _emailVerified
-                              ? 'Email terverifikasi. Semua fitur terbuka!'
-                              : 'Belum terverifikasi. Klik link di email Anda dulu.',
-                          style: GoogleFonts.inter(),
-                        ),
-                        backgroundColor: _emailVerified
-                            ? AppColors.wellnessGreen
-                            : Colors.redAccent,
-                        behavior: SnackBarBehavior.floating,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: amber,
-                    foregroundColor: AppColors.surfaceWhite,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10.0),
-                    ),
-                  ),
-                  child: Text(
-                    'Saya Sudah Verifikasi',
-                    style: GoogleFonts.inter(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13.0,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
   /// Kartu yang ditampilkan saat belum ada obat yang ditambahkan.
   Widget _buildNoMedicinesCard() {
     return Container(
@@ -797,8 +627,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  /// Strip ringkas streak kepatuhan di Beranda; mengetuknya membawa user ke tab
-  /// Riwayat untuk melihat lencana pencapaian lengkap.
   Widget _buildStreakBanner() {
     const flameColor = Color(0xFFE65100);
     final streak = _streakStats.currentStreak;
@@ -898,9 +726,7 @@ class _HomePageState extends State<HomePage> {
       child: Row(
         children: [
           Icon(
-            hasEmpty
-                ? Icons.warning_amber_rounded
-                : Icons.inventory_2_outlined,
+            hasEmpty ? Icons.warning_amber_rounded : Icons.inventory_2_outlined,
             color: accent,
             size: 22.0,
           ),
@@ -947,8 +773,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  /// Kartu ketika user punya obat, tetapi tidak ada jadwal yang aktif hari ini
-  /// (mis. hari libur jadwal fleksibel, mulai di masa depan, atau sudah selesai).
   Widget _buildRestDayCard() {
     return Container(
       width: double.infinity,

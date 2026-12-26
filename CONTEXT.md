@@ -1,7 +1,7 @@
 # CONTEXT — JagaDosis
 
 > Ringkasan project buat dibaca cepat sebelum ngoding. Sumber: `PRD_JagaDosis.md`, `pubspec.yaml`, `firestore.rules`, dan kode di `lib/`.
-> Terakhir diperbarui: 9 Des 2026.
+> Terakhir diperbarui: 26 Des 2026.
 >
 > **Aturan untuk agent:** setiap selesai mengerjakan sesuatu, update file ini. Perbaiki bagian yang berubah (status fitur, temuan, arsitektur), lalu tambahkan satu baris di bagian **Log perubahan** paling bawah.
 
@@ -57,7 +57,7 @@ lib/
 │   ├── alarm/alarm_ring_page.dart (layar penuh, Sudah Minum / Tunda, auto-missed 1 menit)
 │   └── legal/ (privasi, S&K)
 ├── extensions/navigator.dart
-└── utils/ (app_colors, email_verification_guard)
+└── utils/ (app_colors, streak_calculator)
 ```
 
 ```mermaid
@@ -110,10 +110,8 @@ users/{uid}/history/{id}       id, medicineName, takenAt(ISO string), status('ta
 
 ### Security rules (`firestore.rules`)
 
-- Semua akses hanya untuk pemilik data (`request.auth.uid == uid`).
-- `users/{uid}`: `create` boleh walau email belum terverifikasi (dibutuhkan saat registrasi). `update`/`delete` wajib `email_verified`.
-- `medicines` dan `history`: `read` cukup pemilik, `write` wajib pemilik + `email_verified`.
-- Di klien, `EmailVerificationGuard` memblokir UI, dan `AuthService.reloadCurrentUser()` memanggil `getIdToken(true)` supaya klaim `email_verified` di token ikut ter-update.
+- Semua akses hanya untuk pemilik data (`request.auth.uid == uid`), baik baca maupun tulis.
+- Email verifikasi tidak diwajibkan: link verifikasi tetap dikirim saat daftar, tetapi pengguna yang sudah login bisa langsung memakai semua fitur tanpa banner/dialog verifikasi.
 
 ### Alur utama
 
@@ -151,7 +149,7 @@ sequenceDiagram
 
 | Modul | Fitur |
 |---|---|
-| Auth | Register (+consent), login (email/sandi & Google Sign-In), lupa password, logout (bersihkan PII + cancel alarm + Google sign-out), hapus akun permanen (ketik `HAPUS` + kata sandi untuk akun email, pemilih akun untuk akun Google; reauth wajib sebelum data dihapus), AuthGate, verifikasi email 2 lapis |
+| Auth | Register (+consent), login (email/sandi & Google Sign-In), lupa password, logout (bersihkan PII + cancel alarm + Google sign-out), hapus akun permanen (ketik `HAPUS` + kata sandi untuk akun email, pemilih akun untuk akun Google; reauth wajib sebelum data dihapus), AuthGate (link verifikasi email tetap dikirim saat daftar, tidak diwajibkan) |
 | Home | Sapaan dan tanggal, kepatuhan harian (progress circle, hanya obat aktif hari ini), strip streak, banner stok menipis/habis, jadwal terdekat + "Sudah Minum" (potong stok otomatis), deteksi missed & rollover hormati jadwal fleksibel/durasi, pull-to-refresh |
 | Meds | Daftar (aktif + selesai), tambah/edit (multi-jadwal, jadwal fleksibel, durasi, pelacakan stok, sediaan, relasi makan), isi ulang stok, lencana meta, hapus |
 | Alarm | Layar penuh (PopScope), snooze 5–60 menit, auto-missed 1 menit, pra-pengingat 30/15 menit (hormati jadwal fleksibel & durasi), potong stok otomatis + notif stok menipis/habis, reschedule otomatis, nada kustom |
@@ -195,7 +193,7 @@ firebase deploy --only firestore:rules   # deploy rules
 - Logika status dosis: `lib/models/medicine_model.dart`, `lib/screens/home/home_page.dart`
 - Alarm: `lib/services/alarm_service.dart`, `lib/services/notification_service.dart`, `lib/screens/alarm/alarm_ring_page.dart`, `lib/main.dart`
 - Data / Firebase: `lib/repositories/*`, `firestore.rules`
-- Auth: `lib/services/auth_service.dart`, `lib/screens/auth/*`, `lib/utils/email_verification_guard.dart`
+- Auth: `lib/services/auth_service.dart`, `lib/screens/auth/*`
 - Halaman web hapus akun: `E:\web\hapus-akun-jagadosis\public\index.html`, `config.js` (form/email/tautan), `README.md` (SOP admin)
 
 ## Log perubahan
@@ -222,3 +220,6 @@ firebase deploy --only firestore:rules   # deploy rules
 | 2026-12-09 | Temuan Play Console: pertanyaan URL hapus akun tidak muncul karena "Keamanan data" dijawab **Tidak**. Perbaikan: jawab **Ya**, deklarasikan Nama/Alamat email/ID pengguna/Info pribadi lainnya/Info kesehatan (dikumpulkan, tidak dibagikan, terenkripsi), lalu isi `https://jagadosis-cfc6e.web.app` dan centang "Di aplikasi" + "Tautan web" |
 | 2026-12-09 | Crashlytics aktif: `firebase_crashlytics` 5.4.1 (6.x butuh Firebase Core 5), plugin Gradle 3.0.8, handler `FlutterError.onError` + `PlatformDispatcher.onError` di `main.dart`; pengiriman dimatikan di build debug. `flutter analyze` bersih, 52 test lulus, build APK debug & release sukses. Versi dinaikkan ke `1.0.2+8`; rilis baru diperlukan agar aktif di Play |
 | 2026-12-09 | Rapikan info analyzer `curly_braces_in_flow_control_structures` di `alarm_sound_page.dart` |
+| 2026-12-17 | Tambah `.vscode/settings.json` agar `[dart]` memakai formatter `Dart-Code.dart-code` (global settings memakai Prettier). Flutter SDK dipulihkan di `C:\flutter` (Flutter 3.50.3 / Dart 3.14.3); `dart format lib test` bersih (19 file dirapikan) |
+| 2026-12-17 | Sederhanakan kondisi `_getGreeting()` di `home_page.dart`: `hour > 14 && hour < 18` → `hour < 18` (perilaku sama) |
+| 2026-12-26 | Hapus kewajiban verifikasi email untuk pengguna login: hapus `utils/email_verification_guard.dart`, banner & guard di `home_page.dart`/`medicine_page.dart`/`profile_page.dart`, method verifikasi di `auth_service.dart`, longgarkan `firestore.rules` (sudah di-deploy ke `jagadosis-cfc6e`), sederhanakan pesan daftar (`register_page.dart`) & error simpan obat (`medicine_form_page.dart`), PRD disinkronkan; `flutter analyze` bersih, 52 test lulus |

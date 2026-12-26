@@ -60,7 +60,7 @@ Tagline produk: **"Pendamping Pintar Jadwal Obat Anda"**
 2. **Pelacakan Kepatuhan Real-Time** — Persentase kepatuhan harian dihitung otomatis dan ditampilkan di beranda dengan progress circle
 3. **Deteksi Otomatis Dosis Terlewat** — Sistem otomatis menandai dosis yang jadwalnya sudah lewat sebagai "missed" dan mencatatnya ke riwayat
 4. **Sinkronisasi Cloud (Firestore)** — Data obat dan riwayat tersimpan di cloud, aman dari kehilangan data dan bisa diakses lintas perangkat
-5. **Keamanan Berlapis** — Verifikasi email wajib untuk operasi penulisan data, ditegakkan di sisi server (Firestore Security Rules)
+5. **Keamanan Berlapis** — Akses data hanya untuk pemiliknya, ditegakkan di sisi server (Firestore Security Rules)
 6. **Antarmuka Berbahasa Indonesia** — Seluruh UI dan pesan error diterjemahkan ke Bahasa Indonesia untuk aksesibilitas maksimal
 
 ---
@@ -148,14 +148,13 @@ Tagline produk: **"Pendamping Pintar Jadwal Obat Anda"**
 | **Prioritas** | P0 — Wajib                                                                                               |
 | **Proses**    | 1. Periksa `FirebaseAuth.authStateChanges()` → 2. Jika ada user aktif → Dashboard → 3. Jika null → Login |
 
-#### FR-AUTH-06: Verifikasi Email
+#### FR-AUTH-06: Verifikasi Email (Opsional)
 
-| Aspek         | Detail                                                                                                                                                          |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Deskripsi** | Pengguna harus memverifikasi email untuk mengakses fitur penulisan data (tambah obat, edit profil medis)                                                        |
-| **Prioritas** | P0 — Wajib                                                                                                                                                      |
-| **Penegakan** | Dua lapis: (1) klien menampilkan banner peringatan & memblokir akses fitur, (2) Firestore Security Rules menolak operasi `write` tanpa `email_verified == true` |
-| **UI**        | Banner kuning di beranda dengan tombol "Kirim Ulang" dan "Saya Sudah Verifikasi"                                                                                |
+| Aspek         | Detail                                                                                                                                               |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Deskripsi** | Link verifikasi email tetap dikirim saat registrasi sebagai langkah opsional, tetapi tidak diwajibkan untuk mengakses fitur aplikasi                 |
+| **Prioritas** | P2 — Opsional                                                                                                                                       |
+| **Penegakan** | Tidak ada pemblokiran di klien maupun Firestore Security Rules; pengguna yang sudah login dapat membaca dan menulis datanya sendiri                  |
 
 ---
 
@@ -213,7 +212,7 @@ Tagline produk: **"Pendamping Pintar Jadwal Obat Anda"**
 | ------------- | ----------------------------------------------------------------- |
 | **Deskripsi** | Pengguna dapat menarik layar ke bawah untuk memuat ulang data     |
 | **Prioritas** | P1 — Penting                                                      |
-| **Proses**    | Muat ulang: (1) daftar obat & status, (2) status verifikasi email |
+| **Proses**    | Muat ulang: daftar obat & status |
 
 ---
 
@@ -234,7 +233,7 @@ Tagline produk: **"Pendamping Pintar Jadwal Obat Anda"**
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Deskripsi** | Pengguna dapat menambahkan obat baru beserta jadwalnya                                                                                                                                     |
 | **Prioritas** | P0 — Wajib                                                                                                                                                                                 |
-| **Prasyarat** | Email terverifikasi (dijaga oleh EmailVerificationGuard di klien & Firestore Rules di server)                                                                                              |
+| **Prasyarat** | Sudah login                                                                                                                                                                                |
 | **Input**     | Nama obat (wajib), dosis (jumlah + satuan), bentuk sediaan (tablet/kapsul/sirup/dll.), relasi makan (sebelum/sesudah/bersama makan), jadwal waktu (satu atau lebih jam dalam format HH:mm) |
 | **Proses**    | 1. Validasi input → 2. Simpan ke Firestore `users/{uid}/medicines/{medicineId}` → 3. Jadwalkan alarm sesuai setiap jam dalam jadwal → 4. Catat createdAt untuk logika deteksi missed       |
 | **Output**    | Obat tersimpan, alarm terjadwal, daftar obat diperbarui                                                                                                                                    |
@@ -245,7 +244,7 @@ Tagline produk: **"Pendamping Pintar Jadwal Obat Anda"**
 | -------------------------- | ------------------------------------------------------------------------------- |
 | **Deskripsi**              | Pengguna dapat mengubah detail obat yang sudah ada                              |
 | **Prioritas**              | P0 — Wajib                                                                      |
-| **Prasyarat**              | Email terverifikasi                                                             |
+| **Prasyarat**              | Sudah login                                                                     |
 | **Field yang bisa diedit** | Nama obat, dosis, bentuk sediaan, relasi makan, jadwal waktu, status notifikasi |
 | **Efek Samping**           | Alarm lama dibatalkan, alarm baru dijadwalkan sesuai jadwal yang diperbarui     |
 
@@ -373,7 +372,7 @@ Tagline produk: **"Pendamping Pintar Jadwal Obat Anda"**
 | --------------- | ----------------------------------------------------------- |
 | **Deskripsi**   | Pengguna dapat mengisi dan mengedit data medis pribadi      |
 | **Prioritas**   | P1 — Penting                                                |
-| **Prasyarat**   | Email terverifikasi                                         |
+| **Prasyarat**   | Sudah login                                                 |
 | **Field**       | Tanggal lahir, Jenis kelamin, Golongan darah, Alergi        |
 | **Penyimpanan** | Firestore (`users/{uid}`) + cache lokal (SharedPreferences) |
 
@@ -439,7 +438,7 @@ Tagline produk: **"Pendamping Pintar Jadwal Obat Anda"**
 | ------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
 | NFR-S01 | Autentikasi                       | Email/password via Firebase Auth dengan hash bcrypt sisi server                                                                                      | Firebase Authentication Best Practices |
 | NFR-S02 | Transmisi data                    | Semua komunikasi klien–server melalui HTTPS/TLS 1.2+                                                                                                 | OWASP Mobile Top 10                    |
-| NFR-S03 | Otorisasi data                    | Firestore Security Rules: (1) hanya pemilik yang bisa mengakses datanya (`isOwner`), (2) operasi tulis memerlukan email terverifikasi (`isVerified`) | Firestore Security Best Practices      |
+| NFR-S03 | Otorisasi data                    | Firestore Security Rules: hanya pemilik yang bisa membaca dan menulis datanya (`isOwner`)                                                           | Firestore Security Best Practices      |
 | NFR-S04 | Penyimpanan lokal                 | Data sensitif (PII) dihapus dari SharedPreferences saat logout; pengaturan perangkat yang tidak mengandung PII dipertahankan                         | Minimal Data Exposure                  |
 | NFR-S05 | Kebijakan privasi                 | Versi kebijakan privasi dan syarat ketentuan yang disetujui dicatat per pengguna (consentVersion, termsVersion, consentAcceptedAt)                   | GDPR/UU PDP Indonesia                  |
 | NFR-S06 | Kepatuhan regulasi data Indonesia | Kepatuhan terhadap UU Perlindungan Data Pribadi (UU PDP) No. 27 Tahun 2022                                                                           | UU PDP                                 |
@@ -561,8 +560,8 @@ gantt
 
 | ID         | Kriteria                              | Skenario UAT                                                                                                                                                                                         | Status |
 | ---------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| AC-MEDS-01 | Tambah obat berhasil                  | **Given** email terverifikasi, form tambah obat terbuka **When** user mengisi nama "Amoxicillin", dosis "500mg", jadwal "08:00, 20:00", tap Simpan **Then** obat muncul di daftar, 2 alarm terjadwal | ⬜     |
-| AC-MEDS-02 | Tambah obat diblokir tanpa verifikasi | **Given** email belum diverifikasi **When** user mencoba menambah obat **Then** dialog peringatan verifikasi ditampilkan, aksi diblokir                                                              | ⬜     |
+| AC-MEDS-01 | Tambah obat berhasil                  | **Given** pengguna sudah login, form tambah obat terbuka **When** user mengisi nama "Amoxicillin", dosis "500mg", jadwal "08:00, 20:00", tap Simpan **Then** obat muncul di daftar, 2 alarm terjadwal | ⬜     |
+| AC-MEDS-02 | Tambah obat tanpa verifikasi email    | **Given** pengguna sudah login tetapi email belum diverifikasi **When** user menambah obat **Then** obat tersimpan tanpa dialog verifikasi                                                              | ⬜     |
 | AC-MEDS-03 | Edit obat memperbarui alarm           | **Given** obat "Amoxicillin" ada dengan jadwal 08:00, 20:00 **When** user mengubah jadwal menjadi 09:00, 21:00 **Then** alarm lama (08:00, 20:00) dibatalkan, alarm baru (09:00, 21:00) dijadwalkan  | ⬜     |
 | AC-MEDS-04 | Hapus obat membatalkan alarm          | **Given** obat "Amoxicillin" ada **When** user tap hapus, konfirmasi Ya **Then** obat hilang dari daftar, alarm dibatalkan, dokumen Firestore dihapus                                                | ⬜     |
 
@@ -683,7 +682,7 @@ flowchart TD
 | ----- | --------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------- |
 | ST-01 | Akses Firestore tanpa login       | Kirim request REST API langsung ke endpoint Firestore tanpa token auth | Request ditolak (permission-denied)                       |
 | ST-02 | Akses data user lain              | Login sebagai User A, coba baca/tulis koleksi User B via REST API      | Request ditolak (permission-denied)                       |
-| ST-03 | Tulis data tanpa verifikasi email | Login dengan akun belum terverifikasi, coba tambah obat via REST API   | Request ditolak (permission-denied)                       |
+| ST-03 | Tulis data tanpa login            | Kirim request REST API tulis ke koleksi medicines tanpa token auth      | Request ditolak (permission-denied)                       |
 | ST-04 | Logout membersihkan PII           | Logout, inspeksi SharedPreferences                                     | Tidak ada data nama, email, foto, data medis yang tersisa |
 | ST-05 | Password tidak tersimpan lokal    | Inspeksi SharedPreferences dan file lokal setelah login                | Tidak ditemukan plaintext password di manapun             |
 | ST-06 | Validasi input (injection)        | Masukkan karakter khusus dan skrip HTML/JS di semua field input        | Input di-escape dengan benar, tidak ada eksekusi skrip    |
@@ -727,7 +726,7 @@ flowchart TD
 
 | #      | Skenario                   | Tugas Tester                                                 | Kriteria Sukses                                                         |
 | ------ | -------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| UAT-01 | Onboarding                 | Daftar akun → Verifikasi email → Login                       | Selesai tanpa bantuan dalam ≤ 5 menit                                   |
+| UAT-01 | Onboarding                 | Daftar akun → Login                                          | Selesai tanpa bantuan dalam ≤ 5 menit                                   |
 | UAT-02 | Tambah obat pertama        | Tambah obat dengan 2 jadwal waktu                            | Obat tersimpan, 2 alarm aktif, muncul di daftar                         |
 | UAT-03 | Penggunaan harian (3 hari) | Gunakan aplikasi selama 3 hari, respons alarm, lihat riwayat | Alarm berbunyi sesuai jadwal, riwayat akurat, kepatuhan terhitung benar |
 | UAT-04 | Kelola profil              | Isi data diri, tambah kontak darurat, ubah nada alarm        | Semua data tersimpan dan dapat diakses kembali                          |

@@ -77,20 +77,11 @@ class _FakeAuthService implements AuthService {
   User? get currentUser => throw UnimplementedError();
 
   @override
-  bool get isEmailVerified => throw UnimplementedError();
-
-  @override
   Future<User> register({
     required String name,
     required String email,
     required String password,
   }) => throw UnimplementedError();
-
-  @override
-  Future<void> sendEmailVerification() => throw UnimplementedError();
-
-  @override
-  Future<void> reloadCurrentUser() => throw UnimplementedError();
 
   @override
   Future<User> login({required String email, required String password}) =>

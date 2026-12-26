@@ -256,7 +256,8 @@ class AlarmService {
         final current = await Alarm.getAlarm(old.id);
         if (current == null) continue; // Obat/slot-nya sudah tidak ada.
         if (!old.dateTime.isBefore(current.dateTime)) continue;
-        final sameTimeOfDay = old.dateTime.hour == current.dateTime.hour &&
+        final sameTimeOfDay =
+            old.dateTime.hour == current.dateTime.hour &&
             old.dateTime.minute == current.dateTime.minute;
         if (sameTimeOfDay) continue; // Alarm jadwal biasa, bukan tunda.
 
@@ -277,7 +278,9 @@ class AlarmService {
         }
 
         await Alarm.set(alarmSettings: _withDateTime(current, old.dateTime));
-        log('AlarmService: Restored snoozed alarm id=${old.id} at ${old.dateTime}');
+        log(
+          'AlarmService: Restored snoozed alarm id=${old.id} at ${old.dateTime}',
+        );
       } catch (e) {
         log('AlarmService: restoreSnoozedAlarms failed for id=${old.id}: $e');
       }

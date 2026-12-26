@@ -42,8 +42,8 @@ class AuthService {
   bool get isSignedIn => _auth.currentUser != null;
 
   /// Mendaftarkan akun baru, menyimpan [name] sebagai nama tampilan, dan
-  /// mengirim email verifikasi ke [email] agar alamat tersebut bisa dibuktikan
-  /// milik pengguna.
+  /// mengirim email verifikasi ke [email] sebagai langkah opsional (tidak
+  /// diwajibkan untuk memakai aplikasi).
   /// Melempar [FirebaseAuthException] jika gagal (misal email sudah dipakai).
   Future<User> register({
     required String name,
@@ -61,34 +61,6 @@ class AuthService {
     await user.sendEmailVerification();
     await user.reload();
     return _auth.currentUser ?? user;
-  }
-
-  /// Apakah pengguna yang login sudah mengonfirmasi alamat emailnya.
-  /// Bernilai false jika sedang tidak login.
-  bool get isEmailVerified => _auth.currentUser?.emailVerified ?? false;
-
-  /// Mengirim ulang email verifikasi ke pengguna saat ini.
-  /// Melempar [FirebaseAuthException] jika gagal (misal terlalu banyak permintaan).
-  Future<void> sendEmailVerification() async {
-    await _auth.currentUser?.sendEmailVerification();
-  }
-
-  /// Menyegarkan data pengguna saat ini dari server agar [isEmailVerified]
-  /// mencerminkan verifikasi yang baru saja diselesaikan pengguna di browser.
-  ///
-  /// reload() hanya memperbarui flag [User.emailVerified] di sisi klien. Namun
-  /// aturan keamanan Firestore membaca `email_verified` dari *token* ID, yang
-  /// disimpan di cache (~1 jam) dan TIDAK ikut disegarkan oleh reload(). Tanpa
-  /// memaksa token baru, pengguna yang baru terverifikasi tetap gagal pada setiap
-  /// penulisan yang memerlukan verifikasi (misal menambah obat) dengan error
-  /// permission-denied meski aplikasi mengira ia sudah terverifikasi.
-  /// getIdToken(true) membuat token baru yang membawa klaim terbaru, sehingga
-  /// aturan Firestore dan aplikasi menjadi selaras.
-  Future<void> reloadCurrentUser() async {
-    final user = _auth.currentUser;
-    if (user == null) return;
-    await user.reload();
-    await _auth.currentUser?.getIdToken(true);
   }
 
   /// Masuk (login) dengan [email] dan [password].

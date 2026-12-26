@@ -3,7 +3,6 @@ import 'package:aplikasi/repositories/medicine_repository.dart';
 import 'package:aplikasi/services/medicine_events.dart';
 import 'package:aplikasi/services/notification_service.dart';
 import 'package:aplikasi/utils/app_colors.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -149,8 +148,9 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
     // Jadwal fleksibel
     _scheduleType = med.scheduleType;
     _selectedDays = Set<int>.from(med.scheduleDays);
-    _intervalDaysController.text =
-        med.intervalDays > 1 ? med.intervalDays.toString() : '2';
+    _intervalDaysController.text = med.intervalDays > 1
+        ? med.intervalDays.toString()
+        : '2';
 
     // Durasi pengobatan
     final start = med.startDateTime;
@@ -362,17 +362,17 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
       refillThreshold: refillThreshold,
     );
 
-    // Bungkus dengan try/catch: tanpa ini, kegagalan write (mis. Firestore
-    // menolak karena email belum terverifikasi → 'permission-denied', atau
-    // tidak ada koneksi) akan melempar exception yang tidak tertangkap sehingga
-    // halaman diam tanpa umpan balik. Loading state mencegah tekan berulang.
-    // Hanya kegagalan *write* (repository) yang menghentikan alur dan menandai
-    // simpan gagal. Penjadwalan notifikasi/alarm sengaja TIDAK ikut menahan
-    // hasil simpan: panggilan plugin (Alarm.set / zonedSchedule) bisa
-    // menggantung bila izin exact-alarm/notifikasi belum diberikan atau
-    // platform channel tak merespons — dan bila di-await langsung, tombol akan
-    // berputar selamanya walau obat sudah tersimpan. Jadi: simpan dulu,
-    // tampilkan sukses, lalu jadwalkan notif secara best-effort.
+    // Bungkus dengan try/catch: tanpa ini, kegagalan write (mis. permission-
+    // denied atau tidak ada koneksi) akan melempar exception yang tidak
+    // tertangkap sehingga halaman diam tanpa umpan balik. Loading state
+    // mencegah tekan berulang. Hanya kegagalan *write* (repository) yang
+    // menghentikan alur dan menandai simpan gagal. Penjadwalan
+    // notifikasi/alarm sengaja TIDAK ikut menahan hasil simpan: panggilan
+    // plugin (Alarm.set / zonedSchedule) bisa menggantung bila izin
+    // exact-alarm/notifikasi belum diberikan atau platform channel tak
+    // merespons — dan bila di-await langsung, tombol akan berputar selamanya
+    // walau obat sudah tersimpan. Jadi: simpan dulu, tampilkan sukses, lalu
+    // jadwalkan notif secara best-effort.
     setState(() => _isSaving = true);
     try {
       if (widget.isEditing) {
@@ -380,16 +380,6 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
       } else {
         await _repository.addMedicine(medicine);
       }
-    } on FirebaseException catch (e) {
-      if (!mounted) return;
-      setState(() => _isSaving = false);
-      _showError(
-        e.code == 'permission-denied'
-            ? 'Gagal menyimpan: email Anda belum terverifikasi. Buka link '
-                  'verifikasi di email Anda, lalu coba lagi.'
-            : 'Gagal menyimpan obat. Periksa koneksi internet Anda lalu coba lagi.',
-      );
-      return;
     } catch (_) {
       if (!mounted) return;
       setState(() => _isSaving = false);

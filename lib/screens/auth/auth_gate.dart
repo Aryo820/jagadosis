@@ -43,9 +43,6 @@ class AuthGate extends StatelessWidget {
     );
   }
 
-  /// Mengisi cache tampilan di SharedPreferences dari data pengguna Firebase
-  /// jika cache tersebut belum terisi (saat login, data ini sudah disimpan
-  /// secara eksplisit).
   void _syncProfileCache(User user) {
     if (PreferenceHandler.userName.isNotEmpty) return;
 

@@ -69,9 +69,11 @@ class ProfileService {
     // diantrekan dan diselesaikan nanti, jadi timeout di sini bukan sebuah
     // kegagalan — hanya error sungguhan yang sampai ke catchError.
     unawaited(
-      _repo.save(profile).catchError(
-        (e) => log('ProfileService: Firestore profile save failed: $e'),
-      ),
+      _repo
+          .save(profile)
+          .catchError(
+            (e) => log('ProfileService: Firestore profile save failed: $e'),
+          ),
     );
   }
 
