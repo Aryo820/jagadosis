@@ -14,6 +14,33 @@ void main() {
   Widget wrap(Widget child) => MaterialApp(home: child);
 
   testWidgets(
+    'Dosis tetap saat satuan berubah dan jam terpisah dari tindakan',
+    (t) async {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(320, 844);
+      addTearDown(t.view.reset);
+      await t.pumpWidget(wrap(const MedicineFormPage()));
+      await t.pumpAndSettle();
+      expect(find.text('Contoh: 1'), findsOneWidget);
+      await t.enterText(
+        find.byType(TextFormField).first,
+        'Nama obat sangat panjang untuk layar sempit',
+      );
+      await t.enterText(find.byType(TextFormField).at(1), '3');
+      await t.tap(find.text('Tablet').first);
+      await t.pumpAndSettle();
+      await t.tap(find.text('Kapsul').last);
+      await t.pumpAndSettle();
+      expect(find.text('3'), findsOneWidget);
+      final action = find.text('Ubah Waktu');
+      await t.ensureVisible(action);
+      final timeRect = t.getRect(find.textContaining('8:00'));
+      expect(timeRect.overlaps(t.getRect(action)), isFalse);
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'MedicineFormPage menampilkan jadwal fleksibel, durasi, dan stok saat diaktifkan',
     (tester) async {
       await tester.pumpWidget(wrap(const MedicineFormPage()));

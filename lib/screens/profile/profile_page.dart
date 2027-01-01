@@ -1,3 +1,4 @@
+import 'package:aplikasi/screens/schedule_style.dart';
 import 'dart:io';
 
 import 'package:aplikasi/database/preference_handler.dart';
@@ -86,7 +87,7 @@ class _ProfilePageState extends State<ProfilePage> {
               'Foto profil berhasil diperbarui',
               style: GoogleFonts.inter(),
             ),
-            backgroundColor: AppColors.wellnessGreen,
+            backgroundColor: positive,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
@@ -177,7 +178,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textDark,
+                  color: ink,
                 ),
               ),
               const SizedBox(height: 20),
@@ -198,7 +199,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 icon: Icons.camera_alt_rounded,
                 title: 'Ambil Foto',
                 subtitle: 'Buka kamera untuk foto baru',
-                color: AppColors.wellnessGreen,
+                color: positive,
                 onTap: () {
                   Navigator.pop(context);
                   _pickImage(ImageSource.camera);
@@ -239,7 +240,7 @@ class _ProfilePageState extends State<ProfilePage> {
             'Hapus Foto Profil?',
             style: GoogleFonts.plusJakartaSans(
               fontWeight: FontWeight.bold,
-              color: AppColors.textDark,
+              color: ink,
             ),
           ),
           content: Text(
@@ -320,14 +321,14 @@ class _ProfilePageState extends State<ProfilePage> {
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textDark,
+                        color: ink,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
                       style: GoogleFonts.inter(
-                        fontSize: 12,
+                        fontSize: 13,
                         color: AppColors.textGrey,
                       ),
                     ),
@@ -349,13 +350,13 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.backgroundBlue,
+      backgroundColor: sheet,
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
+        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
         child: Column(
           children: [
             // Bagian header profil
-            const SizedBox(height: 16.0),
+
             Center(
               child: Column(
                 children: [
@@ -364,8 +365,8 @@ class _ProfilePageState extends State<ProfilePage> {
                     child: Stack(
                       children: [
                         Container(
-                          width: 110.0,
-                          height: 110.0,
+                          width: 84,
+                          height: 84,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: AppColors.outlineVariant.withAlpha(80),
@@ -390,7 +391,7 @@ class _ProfilePageState extends State<ProfilePage> {
                               ? const Center(
                                   child: Icon(
                                     Icons.person_rounded,
-                                    size: 64.0,
+                                    size: 48,
                                     color: AppColors.medicalBlue,
                                   ),
                                 )
@@ -427,12 +428,13 @@ class _ProfilePageState extends State<ProfilePage> {
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 20.0,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.textDark,
+                      color: ink,
                     ),
                   ),
                   const SizedBox(height: 4.0),
                   Text(
                     PreferenceHandler.userEmail,
+                    textAlign: TextAlign.center,
                     style: GoogleFonts.inter(
                       fontSize: 14.0,
                       color: AppColors.textGrey,
@@ -441,8 +443,9 @@ class _ProfilePageState extends State<ProfilePage> {
                   if (PreferenceHandler.userGender.isNotEmpty ||
                       PreferenceHandler.userBloodType.isNotEmpty) ...[
                     const SizedBox(height: 12.0),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    Wrap(
+                      runSpacing: 8,
+                      alignment: WrapAlignment.center,
                       children: [
                         if (PreferenceHandler.userGender.isNotEmpty)
                           Container(
@@ -465,7 +468,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                 Text(
                                   PreferenceHandler.userGender,
                                   style: GoogleFonts.inter(
-                                    fontSize: 12,
+                                    fontSize: 13,
                                     fontWeight: FontWeight.w600,
                                     color: AppColors.medicalBlue,
                                   ),
@@ -497,7 +500,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                 Text(
                                   'Gol. Darah: ${PreferenceHandler.userBloodType}',
                                   style: GoogleFonts.inter(
-                                    fontSize: 12,
+                                    fontSize: 13,
                                     fontWeight: FontWeight.w600,
                                     color: const Color(0xFFEB5757),
                                   ),
@@ -542,7 +545,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 14.0,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.textDark,
+                        color: ink,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -596,7 +599,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                 Text(
                                   'Alergi / Kondisi Medis',
                                   style: GoogleFonts.inter(
-                                    fontSize: 11.0,
+                                    fontSize: 13,
                                     color: AppColors.textGrey,
                                   ),
                                 ),
@@ -606,7 +609,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                   style: GoogleFonts.inter(
                                     fontSize: 13.0,
                                     fontWeight: FontWeight.w500,
-                                    color: AppColors.textDark,
+                                    color: ink,
                                   ),
                                 ),
                               ],
@@ -622,67 +625,93 @@ class _ProfilePageState extends State<ProfilePage> {
             const SizedBox(height: 16.0),
 
             // Daftar pilihan pengaturan
-            _buildSettingCard(
-              'Data Diri',
-              'Informasi pribadi dan rekam medis',
-              Icons.person_outline_rounded,
-              AppColors.medicalBlue,
-              onTap: () async {
-                final updated = await Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const DataDiriPage()),
-                );
-                if (updated == true && mounted) {
-                  setState(() {});
-                }
-              },
-            ),
-            const SizedBox(height: 12.0),
-            _buildSettingCard(
-              'Pengaturan Notifikasi',
-              'Atur pengingat obat dan alarm',
-              Icons.notifications_active_outlined,
-              AppColors.wellnessGreen,
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const NotificationSettingsPage(),
+            Material(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              child: Column(
+                children: [
+                  _buildSettingCard(
+                    'Data Diri',
+                    'Informasi pribadi dan rekam medis',
+                    Icons.person_outline_rounded,
+                    AppColors.medicalBlue,
+                    onTap: () async {
+                      final updated = await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const DataDiriPage(),
+                        ),
+                      );
+                      if (updated == true && mounted) {
+                        setState(() {});
+                      }
+                    },
                   ),
-                );
-              },
-            ),
-            const SizedBox(height: 12.0),
-            _buildSettingCard(
-              'Kontak Darurat',
-              'Nomor penting dan dokter keluarga',
-              Icons.emergency_outlined,
-              const Color(0xFFEB5757),
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const EmergencyContactsPage(),
+                  const Divider(
+                    height: 1,
+                    indent: 68,
+                    endIndent: 16,
+                    color: sheet,
                   ),
-                );
-              },
-            ),
-            const SizedBox(height: 12.0),
-            _buildSettingCard(
-              'Pusat Bantuan',
-              'FAQ dan panduan penggunaan aplikasi',
-              Icons.help_center_outlined,
-              AppColors.textGrey,
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const HelpCenterPage(),
+                  _buildSettingCard(
+                    'Pengaturan Notifikasi',
+                    'Atur pengingat obat dan alarm',
+                    Icons.notifications_active_outlined,
+                    positive,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              const NotificationSettingsPage(),
+                        ),
+                      );
+                    },
                   ),
-                );
-              },
+                  const Divider(
+                    height: 1,
+                    indent: 68,
+                    endIndent: 16,
+                    color: sheet,
+                  ),
+                  _buildSettingCard(
+                    'Kontak Darurat',
+                    'Nomor penting dan dokter keluarga',
+                    Icons.emergency_outlined,
+                    const Color(0xFFEB5757),
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const EmergencyContactsPage(),
+                        ),
+                      );
+                    },
+                  ),
+                  const Divider(
+                    height: 1,
+                    indent: 68,
+                    endIndent: 16,
+                    color: sheet,
+                  ),
+                  _buildSettingCard(
+                    'Pusat Bantuan',
+                    'FAQ dan panduan penggunaan aplikasi',
+                    Icons.help_center_outlined,
+                    AppColors.textGrey,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const HelpCenterPage(),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 28.0),
+            const SizedBox(height: 20),
 
             // Tombol keluar (logout)
             SizedBox(
@@ -691,8 +720,8 @@ class _ProfilePageState extends State<ProfilePage> {
               child: ElevatedButton.icon(
                 onPressed: _confirmLogout,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFEB5757),
-                  foregroundColor: AppColors.surfaceWhite,
+                  backgroundColor: Colors.white,
+                  foregroundColor: ink,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12.0),
@@ -762,10 +791,7 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
             TextButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text(
-                'Keluar',
-                style: TextStyle(color: Color(0xFFEB5757)),
-              ),
+              child: const Text('Keluar', style: TextStyle(color: ink)),
             ),
           ],
         );
@@ -800,70 +826,52 @@ class _ProfilePageState extends State<ProfilePage> {
     Color accentColor, {
     required VoidCallback onTap,
   }) {
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: AppColors.surfaceWhite,
-        borderRadius: BorderRadius.circular(16.0),
-        border: Border.all(color: AppColors.outlineVariant.withAlpha(50)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withAlpha(5),
-            blurRadius: 8.0,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16.0),
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Row(
-              children: [
-                Container(
-                  width: 44.0,
-                  height: 44.0,
-                  decoration: BoxDecoration(
-                    color: accentColor.withAlpha(25),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(icon, color: accentColor, size: 24.0),
-                ),
-                const SizedBox(width: 16.0),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 15.0,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textDark,
-                        ),
-                      ),
-                      const SizedBox(height: 2.0),
-                      Text(
-                        subtitle,
-                        style: GoogleFonts.inter(
-                          fontSize: 12.0,
-                          color: AppColors.textGrey,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  color: AppColors.textGrey,
-                  size: 20.0,
-                ),
-              ],
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16.0),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+        child: Row(
+          children: [
+            Container(
+              width: 44.0,
+              height: 44.0,
+              decoration: BoxDecoration(
+                color: accentColor.withAlpha(25),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: accentColor, size: 24.0),
             ),
-          ),
+            const SizedBox(width: 16.0),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 15.0,
+                      fontWeight: FontWeight.bold,
+                      color: ink,
+                    ),
+                  ),
+                  const SizedBox(height: 2.0),
+                  Text(
+                    subtitle,
+                    style: GoogleFonts.inter(
+                      fontSize: 13,
+                      color: AppColors.textGrey,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: AppColors.textGrey,
+              size: 20.0,
+            ),
+          ],
         ),
       ),
     );
@@ -894,16 +902,16 @@ class _ProfilePageState extends State<ProfilePage> {
               Text(
                 label,
                 style: GoogleFonts.inter(
-                  fontSize: 10.0,
+                  fontSize: 13,
                   color: AppColors.textGrey,
                 ),
               ),
               Text(
                 value,
                 style: GoogleFonts.inter(
-                  fontSize: 12.0,
+                  fontSize: 13,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textDark,
+                  color: ink,
                 ),
               ),
             ],

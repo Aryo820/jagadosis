@@ -1,3 +1,5 @@
+import 'package:aplikasi/repositories/history_repository.dart';
+import 'package:aplikasi/repositories/medicine_repository.dart';
 import 'package:aplikasi/screens/history/history_page.dart';
 import 'package:aplikasi/screens/home/home_page.dart';
 import 'package:aplikasi/screens/meds/medicine_page.dart';
@@ -7,7 +9,10 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 class DashboardPage extends StatefulWidget {
-  const DashboardPage({super.key});
+  const DashboardPage({super.key, this.medicines, this.history, this.now});
+  final MedicineRepository? medicines;
+  final HistoryRepository? history;
+  final DateTime Function()? now;
 
   @override
   State<DashboardPage> createState() => _DashboardPageState();
@@ -20,6 +25,9 @@ class _DashboardPageState extends State<DashboardPage> {
     switch (index) {
       case 0:
         return HomePage(
+          medicines: widget.medicines,
+          history: widget.history,
+          now: widget.now,
           onAddMedTap: () {
             setState(() {
               _selectedIndex = 2; // Pindah ke tab Obat
@@ -37,9 +45,13 @@ class _DashboardPageState extends State<DashboardPage> {
           },
         );
       case 1:
-        return const HistoryPage();
+        return HistoryPage(
+          medicines: widget.medicines,
+          history: widget.history,
+          now: widget.now,
+        );
       case 2:
-        return const MedsPage();
+        return MedsPage(medicines: widget.medicines);
       case 3:
         return const ProfilePage();
       default:
@@ -53,7 +65,7 @@ class _DashboardPageState extends State<DashboardPage> {
       appBar: AppBar(
         backgroundColor: AppColors.surfaceWhite,
         elevation: 0.5,
-        centerTitle: true,
+        centerTitle: false,
         title: Text(
           'JagaDosis',
           style: GoogleFonts.plusJakartaSans(
@@ -80,10 +92,7 @@ class _DashboardPageState extends State<DashboardPage> {
         ),
         child: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16.0,
-              vertical: 8.0,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8.0),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
@@ -127,40 +136,42 @@ class _DashboardPageState extends State<DashboardPage> {
   ) {
     final bool isActive = _selectedIndex == index;
 
-    return InkWell(
-      onTap: () {
-        setState(() {
-          _selectedIndex = index;
-        });
-      },
-      borderRadius: BorderRadius.circular(12.0),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-        decoration: BoxDecoration(
-          color: isActive
-              ? AppColors.primaryContainer.withAlpha(50)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(12.0),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              isActive ? activeIcon : inactiveIcon,
-              color: isActive ? AppColors.medicalBlue : AppColors.textGrey,
-              size: 24.0,
-            ),
-            const SizedBox(height: 4.0),
-            Text(
-              label,
-              style: GoogleFonts.inter(
-                fontSize: 12.0,
-                fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
+    return Expanded(
+      child: InkWell(
+        onTap: () {
+          setState(() {
+            _selectedIndex = index;
+          });
+        },
+        borderRadius: BorderRadius.circular(12.0),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(
+            color: isActive
+                ? AppColors.primaryContainer.withAlpha(50)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(12.0),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                isActive ? activeIcon : inactiveIcon,
                 color: isActive ? AppColors.medicalBlue : AppColors.textGrey,
+                size: 24.0,
               ),
-            ),
-          ],
+              const SizedBox(height: 4.0),
+              Text(
+                label,
+                style: GoogleFonts.inter(
+                  fontSize: 13,
+                  fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
+                  color: isActive ? AppColors.medicalBlue : AppColors.textGrey,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -1,3 +1,4 @@
+import 'package:aplikasi/screens/schedule_style.dart';
 import 'package:aplikasi/database/preference_handler.dart';
 import 'package:aplikasi/screens/profile/alarm_sound_page.dart';
 import 'package:aplikasi/services/notification_service.dart';
@@ -108,13 +109,13 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.backgroundBlue,
+      backgroundColor: sheet,
       appBar: AppBar(
         title: Text(
           'Pengaturan Notifikasi',
           style: GoogleFonts.plusJakartaSans(
             fontWeight: FontWeight.bold,
-            color: AppColors.textDark,
+            color: ink,
           ),
         ),
         backgroundColor: AppColors.surfaceWhite,
@@ -122,78 +123,33 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
         leading: IconButton(
           icon: const Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: AppColors.textDark,
+            color: ink,
             size: 20,
           ),
           onPressed: () => Navigator.pop(context),
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24.0),
+        padding: const EdgeInsets.all(16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header informasi
-            Container(
-              padding: const EdgeInsets.all(16.0),
-              decoration: BoxDecoration(
-                color: AppColors.primaryContainer.withAlpha(40),
-                borderRadius: BorderRadius.circular(16.0),
-                border: Border.all(
-                  color: AppColors.primaryContainer.withAlpha(120),
-                ),
-              ),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.info_outline_rounded,
-                    color: AppColors.medicalBlue,
-                    size: 24,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      'Atur bagaimana aplikasi mengingatkan Anda untuk meminum obat secara tepat waktu.',
-                      style: GoogleFonts.inter(
-                        fontSize: 13.0,
-                        color: AppColors.onPrimaryContainer,
-                        height: 1.4,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24.0),
-
-            // Sakelar notifikasi global
             Text(
               'Umum',
               style: GoogleFonts.plusJakartaSans(
                 fontSize: 16.0,
                 fontWeight: FontWeight.bold,
-                color: AppColors.textDark,
+                color: ink,
               ),
             ),
             const SizedBox(height: 12.0),
-            Container(
-              decoration: BoxDecoration(
-                color: AppColors.surfaceWhite,
-                borderRadius: BorderRadius.circular(16.0),
-                border: Border.all(
-                  color: AppColors.outlineVariant.withAlpha(50),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withAlpha(5),
-                    blurRadius: 8.0,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
+            Material(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+
               child: ListTile(
                 contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 20,
+                  horizontal: 12,
                   vertical: 6,
                 ),
                 leading: Container(
@@ -212,20 +168,20 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                   'Aktifkan Pengingat',
                   style: GoogleFonts.plusJakartaSans(
                     fontWeight: FontWeight.bold,
-                    color: AppColors.textDark,
+                    color: ink,
                     fontSize: 15,
                   ),
                 ),
                 subtitle: Text(
-                  'Dapatkan notifikasi alarm jadwal obat',
+                  'Alarm sesuai jadwal obat',
                   style: GoogleFonts.inter(
                     color: AppColors.textGrey,
-                    fontSize: 12,
+                    fontSize: 13,
                   ),
                 ),
                 trailing: Switch.adaptive(
                   value: _globalEnabled,
-                  activeThumbColor: AppColors.wellnessGreen,
+                  activeThumbColor: positive,
                   onChanged: _updateGlobal,
                 ),
               ),
@@ -242,60 +198,50 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Metode Peringatan',
+                      'Suara dan getaran',
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 16.0,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.textDark,
+                        color: ink,
                       ),
                     ),
                     const SizedBox(height: 12.0),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceWhite,
-                        borderRadius: BorderRadius.circular(16.0),
-                        border: Border.all(
-                          color: AppColors.outlineVariant.withAlpha(50),
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withAlpha(5),
-                            blurRadius: 8.0,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
+                    Material(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      clipBehavior: Clip.antiAlias,
+
                       child: Column(
                         children: [
                           // Sakelar suara
                           ListTile(
                             contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 20,
+                              horizontal: 12,
                               vertical: 4,
                             ),
                             leading: Container(
                               width: 40,
                               height: 40,
                               decoration: BoxDecoration(
-                                color: AppColors.wellnessGreen.withAlpha(20),
+                                color: positive.withAlpha(20),
                                 shape: BoxShape.circle,
                               ),
                               child: const Icon(
                                 Icons.volume_up_outlined,
-                                color: AppColors.wellnessGreen,
+                                color: positive,
                               ),
                             ),
                             title: Text(
                               'Suara Alarm',
                               style: GoogleFonts.plusJakartaSans(
                                 fontWeight: FontWeight.bold,
-                                color: AppColors.textDark,
+                                color: ink,
                                 fontSize: 15,
                               ),
                             ),
                             trailing: Switch.adaptive(
                               value: _soundEnabled,
-                              activeThumbColor: AppColors.wellnessGreen,
+                              activeThumbColor: positive,
                               onChanged: _updateSound,
                             ),
                           ),
@@ -308,7 +254,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                           // Sakelar getaran
                           ListTile(
                             contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 20,
+                              horizontal: 12,
                               vertical: 4,
                             ),
                             leading: Container(
@@ -327,13 +273,13 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                               'Getaran',
                               style: GoogleFonts.plusJakartaSans(
                                 fontWeight: FontWeight.bold,
-                                color: AppColors.textDark,
+                                color: ink,
                                 fontSize: 15,
                               ),
                             ),
                             trailing: Switch.adaptive(
                               value: _vibrationEnabled,
-                              activeThumbColor: AppColors.wellnessGreen,
+                              activeThumbColor: positive,
                               onChanged: _updateVibration,
                             ),
                           ),
@@ -346,7 +292,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                           // Pemilih nada dering
                           ListTile(
                             contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 20,
+                              horizontal: 12,
                               vertical: 4,
                             ),
                             onTap: _openSoundPicker,
@@ -366,7 +312,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                               'Nada Dering',
                               style: GoogleFonts.plusJakartaSans(
                                 fontWeight: FontWeight.bold,
-                                color: AppColors.textDark,
+                                color: ink,
                                 fontSize: 15,
                               ),
                             ),
@@ -376,7 +322,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.inter(
                                 color: AppColors.textGrey,
-                                fontSize: 12,
+                                fontSize: 13,
                               ),
                             ),
                             trailing: const Icon(
@@ -391,11 +337,11 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
 
                     // Bagian interval snooze / pengingat ulang
                     Text(
-                      'Interval Pengingat Ulang (Snooze)',
+                      'Pengingat ulang',
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 16.0,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.textDark,
+                        color: ink,
                       ),
                     ),
                     const SizedBox(height: 12.0),
@@ -418,52 +364,28 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                           ),
                         ],
                       ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 40,
-                                  height: 40,
-                                  decoration: BoxDecoration(
-                                    color: Colors.purple.withAlpha(20),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Icon(
-                                    Icons.snooze_rounded,
-                                    color: Colors.purple,
-                                  ),
-                                ),
-                                const SizedBox(width: 16),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        'Jeda Pengingat',
-                                        style: GoogleFonts.plusJakartaSans(
-                                          fontWeight: FontWeight.bold,
-                                          color: AppColors.textDark,
-                                          fontSize: 15,
-                                        ),
-                                      ),
-                                      Text(
-                                        'Ulangi alarm jika belum diminum',
-                                        style: GoogleFonts.inter(
-                                          color: AppColors.textGrey,
-                                          fontSize: 12,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
+                          Text(
+                            'Jeda Pengingat',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontWeight: FontWeight.bold,
+                              color: ink,
+                              fontSize: 15,
                             ),
                           ),
+                          Text(
+                            'Ulangi alarm jika belum diminum',
+                            style: GoogleFonts.inter(
+                              color: AppColors.textGrey,
+                              fontSize: 13,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+
                           DropdownButton<int>(
+                            isExpanded: true,
                             value: _snoozeMinutes,
                             underline: const SizedBox(),
                             icon: const Icon(

@@ -1,3 +1,4 @@
+import 'package:aplikasi/screens/schedule_style.dart';
 import 'package:aplikasi/utils/app_colors.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,13 +9,13 @@ class HelpCenterPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.backgroundBlue,
+      backgroundColor: sheet,
       appBar: AppBar(
         title: Text(
           'Pusat Bantuan',
           style: GoogleFonts.plusJakartaSans(
             fontWeight: FontWeight.bold,
-            color: AppColors.textDark,
+            color: ink,
           ),
         ),
         backgroundColor: AppColors.surfaceWhite,
@@ -22,69 +23,30 @@ class HelpCenterPage extends StatelessWidget {
         leading: IconButton(
           icon: const Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: AppColors.textDark,
+            color: ink,
             size: 20,
           ),
           onPressed: () => Navigator.pop(context),
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24.0),
+        padding: const EdgeInsets.all(16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Kartu header
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(20.0),
-              decoration: BoxDecoration(
-                color: AppColors.medicalBlue,
-                borderRadius: BorderRadius.circular(16.0),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.medicalBlue.withAlpha(50),
-                    blurRadius: 12.0,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Ada yang bisa kami bantu?',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 18.0,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.surfaceWhite,
-                    ),
-                  ),
-                  const SizedBox(height: 6.0),
-                  Text(
-                    'Temukan jawaban atas pertanyaan umum seputar penggunaan aplikasi JagaDosis di bawah ini.',
-                    style: GoogleFonts.inter(
-                      fontSize: 13.0,
-                      color: AppColors.surfaceWhite.withAlpha(220),
-                      height: 1.4,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 28.0),
-
             Text(
-              'Pertanyaan Sering Diajukan (FAQ)',
+              'Pertanyaan umum',
               style: GoogleFonts.plusJakartaSans(
                 fontSize: 16.0,
                 fontWeight: FontWeight.bold,
-                color: AppColors.textDark,
+                color: ink,
               ),
             ),
             const SizedBox(height: 12.0),
 
             _buildFaqTile(
-              question: 'Bagaimana cara menambah jadwal obat baru?',
+              context,
+              question: 'Bagaimana menambah jadwal obat?',
               answer:
                   'Anda dapat membuka tab "Obat" (ikon ketiga di bar navigasi bawah), lalu ketuk tombol "+ Tambah Obat" di sudut kanan bawah. Isi nama obat, dosis, frekuensi harian, hubungan dengan makanan, dan atur jam pengingat sebelum menyimpan.',
               icon: Icons.add_moderator_rounded,
@@ -92,7 +54,8 @@ class HelpCenterPage extends StatelessWidget {
             const SizedBox(height: 12.0),
 
             _buildFaqTile(
-              question: 'Mengapa saya tidak menerima notifikasi pengingat?',
+              context,
+              question: 'Mengapa pengingat tidak muncul?',
               answer:
                   'Pastikan Anda telah mengizinkan notifikasi untuk JagaDosis di pengaturan HP Anda. Pada perangkat Android tertentu (terutama Xiaomi, Oppo, Vivo, Realme), Anda juga harus mengizinkan fitur "Mulai Otomatis" (Auto-start) dan menonaktifkan "Optimasi Baterai" (Battery Optimization) agar sistem tidak menghentikan aplikasi secara paksa.',
               icon: Icons.notifications_off_outlined,
@@ -100,7 +63,8 @@ class HelpCenterPage extends StatelessWidget {
             const SizedBox(height: 12.0),
 
             _buildFaqTile(
-              question: 'Apakah data medis saya aman di aplikasi ini?',
+              context,
+              question: 'Apakah data medis saya aman?',
               answer:
                   'Sangat aman. JagaDosis dirancang offline-first, artinya seluruh informasi profil, jadwal obat, riwayat konsumsi, dan kontak darurat Anda disimpan secara lokal di dalam penyimpanan terenkripsi HP Anda sendiri tanpa diunggah ke server mana pun.',
               icon: Icons.security_rounded,
@@ -108,7 +72,8 @@ class HelpCenterPage extends StatelessWidget {
             const SizedBox(height: 12.0),
 
             _buildFaqTile(
-              question: 'Bagaimana cara memantau kepatuhan minum obat?',
+              context,
+              question: 'Bagaimana melihat kepatuhan saya?',
               answer:
                   'Di halaman "Beranda", Anda dapat melihat persentase kepatuhan harian secara langsung dalam bentuk diagram lingkaran. Untuk analisis yang lebih mendalam, buka tab "Riwayat" untuk melihat catatan lengkap konsumsi obat Anda secara mingguan, bulanan, maupun tahunan.',
               icon: Icons.analytics_outlined,
@@ -116,7 +81,8 @@ class HelpCenterPage extends StatelessWidget {
             const SizedBox(height: 12.0),
 
             _buildFaqTile(
-              question: 'Bagaimana cara menggunakan Kontak Darurat?',
+              context,
+              question: 'Bagaimana memakai Kontak Darurat?',
               answer:
                   'Buka menu "Kontak Darurat" di profil Anda, lalu tambahkan kontak penting seperti keluarga dekat atau nomor klinik/dokter Anda. Kontak tersebut dapat dihubungi secara instan dengan menekan tombol telepon pada kartu kontak tersebut saat situasi mendesak.',
               icon: Icons.contact_emergency_outlined,
@@ -128,7 +94,7 @@ class HelpCenterPage extends StatelessWidget {
               child: Text(
                 'JagaDosis v1.0.0 • Offline-First Medication Companion',
                 style: GoogleFonts.inter(
-                  fontSize: 11.0,
+                  fontSize: 13,
                   color: AppColors.textGrey.withAlpha(150),
                 ),
               ),
@@ -140,42 +106,30 @@ class HelpCenterPage extends StatelessWidget {
     );
   }
 
-  Widget _buildFaqTile({
+  Widget _buildFaqTile(
+    BuildContext context, {
     required String question,
     required String answer,
     required IconData icon,
   }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surfaceWhite,
-        borderRadius: BorderRadius.circular(16.0),
-        border: Border.all(color: AppColors.outlineVariant.withAlpha(50)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withAlpha(5),
-            blurRadius: 8.0,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
+
       child: Theme(
-        data: ThemeData(dividerColor: Colors.transparent),
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
-          leading: Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: AppColors.backgroundBlue,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, color: AppColors.medicalBlue, size: 20),
-          ),
+          tilePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          minTileHeight: 56,
+          leading: Icon(icon, color: AppColors.medicalBlue, size: 20),
+
           title: Text(
             question,
             style: GoogleFonts.plusJakartaSans(
               fontSize: 14.5,
               fontWeight: FontWeight.bold,
-              color: AppColors.textDark,
+              color: ink,
             ),
           ),
           iconColor: AppColors.medicalBlue,
@@ -191,7 +145,7 @@ class HelpCenterPage extends StatelessWidget {
               child: Text(
                 answer,
                 style: GoogleFonts.inter(
-                  fontSize: 13.0,
+                  fontSize: 14,
                   color: AppColors.textGrey,
                   height: 1.5,
                 ),

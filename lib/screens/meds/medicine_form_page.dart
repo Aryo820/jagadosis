@@ -1,3 +1,5 @@
+import 'package:aplikasi/screens/schedule_style.dart';
+import 'package:flutter/services.dart';
 import 'package:aplikasi/models/medicine_model.dart';
 import 'package:aplikasi/repositories/medicine_repository.dart';
 import 'package:aplikasi/services/medicine_events.dart';
@@ -458,7 +460,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
               topRight: Radius.circular(24.0),
             ),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 32.0),
+          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 32.0),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -483,7 +485,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 20.0,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textDark,
+                  color: ink,
                 ),
               ),
               const SizedBox(height: 8.0),
@@ -534,30 +536,28 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.backgroundBlue,
+      backgroundColor: sheet,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: Colors.white,
+        systemOverlayStyle: SystemUiOverlayStyle.dark,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: AppColors.textDark,
-          ),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: ink),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          widget.isEditing ? 'Ubah Detail Obat' : 'Tambah Obat Baru',
+          widget.isEditing ? 'Ubah Obat' : 'Tambah Obat',
           style: GoogleFonts.plusJakartaSans(
             fontSize: 20.0,
             fontWeight: FontWeight.bold,
-            color: AppColors.textDark,
+            color: ink,
           ),
         ),
-        centerTitle: true,
+        centerTitle: false,
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
+          padding: const EdgeInsets.all(16.0),
           child: Form(
             key: _formKey,
             child: Column(
@@ -610,9 +610,13 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
         _buildLabel('Nama Obat'),
         TextFormField(
           controller: _nameController,
-          style: GoogleFonts.inter(color: AppColors.textDark, fontSize: 14.0),
+          maxLines: null,
+          keyboardType: TextInputType.text,
+          textInputAction: TextInputAction.done,
+          inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
+          style: GoogleFonts.inter(color: ink, fontSize: 14.0),
           decoration: _buildInputDecoration(
-            hint: 'Contoh: Paracetamol, Amoxicillin',
+            hint: 'Contoh: Vitamin C',
             icon: Icons.edit_note_rounded,
           ),
           validator: (value) {
@@ -625,50 +629,28 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
         const SizedBox(height: 16.0),
 
         // Dosis & Satuan
-        Row(
-          children: [
-            Expanded(
-              flex: 3,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildLabel('Dosis'),
-                  TextFormField(
-                    controller: _dosageValueController,
-                    keyboardType: TextInputType.number,
-                    style: GoogleFonts.inter(
-                      color: AppColors.textDark,
-                      fontSize: 14.0,
-                    ),
-                    decoration: _buildInputDecoration(
-                      hint: 'Contoh: 500',
-                      icon: Icons.scale_rounded,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12.0),
-            Expanded(
-              flex: 2,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildLabel('Satuan'),
-                  _buildDropdown(
-                    value: _selectedDosageUnit,
-                    items: _dosageUnits,
-                    horizontalPadding: 12.0,
-                    onChanged: (newValue) {
-                      if (newValue != null) {
-                        setState(() => _selectedDosageUnit = newValue);
-                      }
-                    },
-                  ),
-                ],
-              ),
-            ),
-          ],
+        _buildLabel('Dosis'),
+        TextFormField(
+          controller: _dosageValueController,
+          keyboardType: TextInputType.number,
+          style: GoogleFonts.inter(color: ink, fontSize: 14.0),
+          decoration: _buildInputDecoration(
+            hint: _selectedDosageUnit == 'Tetes' ? 'Contoh: 2' : 'Contoh: 1',
+            icon: Icons.scale_rounded,
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        _buildLabel('Satuan'),
+        _buildDropdown(
+          value: _selectedDosageUnit,
+          items: _dosageUnits,
+          horizontalPadding: 12.0,
+          onChanged: (newValue) {
+            if (newValue != null) {
+              setState(() => _selectedDosageUnit = newValue);
+            }
+          },
         ),
       ],
     );
@@ -770,7 +752,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
                 },
                 selectedColor: _selectedColor.withAlpha(40),
                 labelStyle: GoogleFonts.inter(
-                  fontSize: 12.0,
+                  fontSize: 13,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                   color: isSelected ? _selectedColor : AppColors.textGrey,
                 ),
@@ -795,7 +777,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
           TextFormField(
             controller: _intervalDaysController,
             keyboardType: TextInputType.number,
-            style: GoogleFonts.inter(color: AppColors.textDark, fontSize: 14.0),
+            style: GoogleFonts.inter(color: ink, fontSize: 14.0),
             decoration: _buildInputDecoration(
               hint: 'Contoh: 2 (tiap 2 hari)',
               icon: Icons.repeat_rounded,
@@ -836,6 +818,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
                   }
                 },
                 child: Container(
+                  width: double.infinity,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16.0,
                     vertical: 14.0,
@@ -844,28 +827,28 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
                     border: Border.all(color: AppColors.outlineVariant),
                     borderRadius: BorderRadius.circular(12.0),
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 18,
+                    runSpacing: 8,
                     children: [
-                      Row(
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(
-                            Icons.access_time_rounded,
-                            color: AppColors.textGrey,
-                          ),
-                          const SizedBox(width: 12.0),
                           Text(
                             _selectedFrequency == 'Sesuai Kebutuhan'
-                                ? 'Waktu: $timeStr'
-                                : 'Alarm ke-${index + 1}: $timeStr',
+                                ? 'Waktu'
+                                : 'Alarm ke-${index + 1}',
                             style: GoogleFonts.inter(
-                              color: AppColors.textDark,
-                              fontSize: 14.0,
-                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                              color: AppColors.textGrey,
                             ),
                           ),
+                          Text(timeStr, style: clockStyle(20, color: ink)),
                         ],
                       ),
+
                       Text(
                         'Ubah Waktu',
                         style: GoogleFonts.inter(
@@ -941,53 +924,45 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
         ),
         if (_hasDuration) ...[
           const SizedBox(height: 16.0),
-          Row(
-            children: [
-              Expanded(
-                child: _buildDatePickerField(
-                  label: 'Tanggal Mulai',
-                  value: dateFmt.format(_startDate),
-                  onTap: () async {
-                    final picked = await showDatePicker(
-                      context: context,
-                      initialDate: _startDate,
-                      firstDate: DateTime(2020),
-                      lastDate: DateTime(2100),
-                    );
-                    if (picked != null) {
-                      setState(() {
-                        _startDate = MedicineModel.dateOnly(picked);
-                        if (_endDate.isBefore(_startDate)) {
-                          _endDate = _startDate;
-                        }
-                      });
-                    }
-                  },
-                ),
-              ),
-              const SizedBox(width: 12.0),
-              Expanded(
-                child: _buildDatePickerField(
-                  label: 'Tanggal Selesai',
-                  value: dateFmt.format(_endDate),
-                  onTap: () async {
-                    final picked = await showDatePicker(
-                      context: context,
-                      initialDate: _endDate.isBefore(_startDate)
-                          ? _startDate
-                          : _endDate,
-                      firstDate: _startDate,
-                      lastDate: DateTime(2100),
-                    );
-                    if (picked != null) {
-                      setState(() {
-                        _endDate = MedicineModel.dateOnly(picked);
-                      });
-                    }
-                  },
-                ),
-              ),
-            ],
+          _buildDatePickerField(
+            label: 'Tanggal Mulai',
+            value: dateFmt.format(_startDate),
+            onTap: () async {
+              final picked = await showDatePicker(
+                context: context,
+                initialDate: _startDate,
+                firstDate: DateTime(2020),
+                lastDate: DateTime(2100),
+              );
+              if (picked != null) {
+                setState(() {
+                  _startDate = MedicineModel.dateOnly(picked);
+                  if (_endDate.isBefore(_startDate)) {
+                    _endDate = _startDate;
+                  }
+                });
+              }
+            },
+          ),
+          const SizedBox(height: 12.0),
+          _buildDatePickerField(
+            label: 'Tanggal Selesai',
+            value: dateFmt.format(_endDate),
+            onTap: () async {
+              final picked = await showDatePicker(
+                context: context,
+                initialDate: _endDate.isBefore(_startDate)
+                    ? _startDate
+                    : _endDate,
+                firstDate: _startDate,
+                lastDate: DateTime(2100),
+              );
+              if (picked != null) {
+                setState(() {
+                  _endDate = MedicineModel.dateOnly(picked);
+                });
+              }
+            },
           ),
           const SizedBox(height: 12.0),
           _buildLabel('Pilihan Durasi Cepat'),
@@ -1006,7 +981,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
                 },
                 selectedColor: _selectedColor.withAlpha(40),
                 labelStyle: GoogleFonts.inter(
-                  fontSize: 12.0,
+                  fontSize: 13,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                   color: isSelected ? _selectedColor : AppColors.textGrey,
                 ),
@@ -1028,7 +1003,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
           Text(
             'Total ${totalDays < 1 ? 0 : totalDays} hari pengobatan',
             style: GoogleFonts.inter(
-              fontSize: 12.0,
+              fontSize: 13,
               fontWeight: FontWeight.w600,
               color: AppColors.medicalBlue,
             ),
@@ -1100,11 +1075,10 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
                 Expanded(
                   child: Text(
                     value,
-                    overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.inter(
                       fontSize: 13.0,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textDark,
+                      color: ink,
                     ),
                   ),
                 ),
@@ -1132,14 +1106,14 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
                     style: GoogleFonts.inter(
                       fontSize: 14.0,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textDark,
+                      color: ink,
                     ),
                   ),
                   const SizedBox(height: 2.0),
                   Text(
                     'Stok otomatis berkurang setiap dosis diminum.',
                     style: GoogleFonts.inter(
-                      fontSize: 12.0,
+                      fontSize: 13,
                       color: AppColors.textGrey,
                     ),
                   ),
@@ -1148,7 +1122,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
             ),
             Switch(
               value: _trackStock,
-              activeThumbColor: AppColors.wellnessGreen,
+              activeThumbColor: positive,
               onChanged: (value) {
                 setState(() => _trackStock = value);
               },
@@ -1167,10 +1141,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
                     TextFormField(
                       controller: _stockController,
                       keyboardType: TextInputType.number,
-                      style: GoogleFonts.inter(
-                        color: AppColors.textDark,
-                        fontSize: 14.0,
-                      ),
+                      style: GoogleFonts.inter(color: ink, fontSize: 14.0),
                       decoration: _buildInputDecoration(
                         hint: 'Contoh: 30',
                         icon: Icons.inventory_2_outlined,
@@ -1196,10 +1167,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
                     TextFormField(
                       controller: _stockPerDoseController,
                       keyboardType: TextInputType.number,
-                      style: GoogleFonts.inter(
-                        color: AppColors.textDark,
-                        fontSize: 14.0,
-                      ),
+                      style: GoogleFonts.inter(color: ink, fontSize: 14.0),
                       decoration: _buildInputDecoration(
                         hint: 'Default: 1',
                         icon: Icons.medication_outlined,
@@ -1223,7 +1191,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
           TextFormField(
             controller: _refillThresholdController,
             keyboardType: TextInputType.number,
-            style: GoogleFonts.inter(color: AppColors.textDark, fontSize: 14.0),
+            style: GoogleFonts.inter(color: ink, fontSize: 14.0),
             decoration: _buildInputDecoration(
               hint: 'Opsional, contoh: 5',
               icon: Icons.notifications_active_outlined,
@@ -1255,7 +1223,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
           foregroundColor: Colors.white,
           disabledBackgroundColor: _selectedColor.withAlpha(120),
           disabledForegroundColor: Colors.white,
-          elevation: 4.0,
+          elevation: 0,
           shadowColor: _selectedColor.withAlpha(80),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16.0),
@@ -1298,7 +1266,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
       style: GoogleFonts.plusJakartaSans(
         fontSize: 16.0,
         fontWeight: FontWeight.bold,
-        color: AppColors.textDark,
+        color: ink,
       ),
     );
   }
@@ -1331,7 +1299,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
         style: GoogleFonts.inter(
           fontSize: 13.0,
           fontWeight: FontWeight.w600,
-          color: AppColors.textDark.withAlpha(200),
+          color: ink.withAlpha(200),
         ),
       ),
     );
@@ -1358,7 +1326,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
             Icons.keyboard_arrow_down_rounded,
             color: AppColors.textGrey,
           ),
-          style: GoogleFonts.inter(color: AppColors.textDark, fontSize: 14.0),
+          style: GoogleFonts.inter(color: ink, fontSize: 14.0),
           items: items.map((String item) {
             return DropdownMenuItem<String>(value: item, child: Text(item));
           }).toList(),
@@ -1374,10 +1342,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
   }) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: GoogleFonts.inter(
-        fontSize: 14.0,
-        color: AppColors.textGrey.withAlpha(160),
-      ),
+      hintStyle: GoogleFonts.inter(fontSize: 14.0, color: AppColors.textGrey),
       prefixIcon: Icon(icon, color: AppColors.textGrey, size: 20.0),
       contentPadding: const EdgeInsets.symmetric(
         horizontal: 16.0,
@@ -1403,7 +1368,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
         borderRadius: BorderRadius.circular(12.0),
         borderSide: const BorderSide(color: Colors.redAccent, width: 1.5),
       ),
-      errorStyle: GoogleFonts.inter(fontSize: 12.0, color: Colors.redAccent),
+      errorStyle: GoogleFonts.inter(fontSize: 13, color: Colors.redAccent),
     );
   }
 }

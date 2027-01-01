@@ -1,3 +1,4 @@
+import 'package:aplikasi/screens/schedule_style.dart';
 import 'dart:async';
 
 import 'package:aplikasi/database/preference_handler.dart';
@@ -137,7 +138,7 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.backgroundBlue,
+      backgroundColor: sheet,
       body: Stack(
         children: [
           // Dekorasi latar belakang gradasi halus di bagian atas
@@ -151,7 +152,7 @@ class _LoginPageState extends State<LoginPage> {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0xFFE6EEFF), Colors.transparent],
+                  colors: [Color(0xFFE6EEFF), sheet],
                 ),
               ),
             ),
@@ -161,7 +162,7 @@ class _LoginPageState extends State<LoginPage> {
             child: Center(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 24.0,
+                  horizontal: 16.0,
                   vertical: 16.0,
                 ),
                 child: Column(
@@ -196,32 +197,34 @@ class _LoginPageState extends State<LoginPage> {
                           ),
                         ],
                       ),
-                      padding: const EdgeInsets.all(24.0),
+                      padding: const EdgeInsets.all(16.0),
                       child: Form(
                         key: _formKey,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Center(
+                            Align(
+                              alignment: Alignment.centerLeft,
                               child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'Selamat Datang',
+                                    'Selamat datang',
                                     style: GoogleFonts.plusJakartaSans(
                                       fontSize: 20.0,
                                       fontWeight: FontWeight.w600,
-                                      color: AppColors.textDark,
+                                      color: ink,
                                     ),
                                   ),
                                   const SizedBox(height: 4.0),
                                   Text(
-                                    'Silakan masuk untuk mengelola jadwal Anda.',
+                                    'Masuk untuk melihat jadwal obat Anda.',
                                     style: GoogleFonts.inter(
                                       fontSize: 14.0,
                                       fontWeight: FontWeight.w500,
                                       color: AppColors.textGrey,
                                     ),
-                                    textAlign: TextAlign.center,
+                                    textAlign: TextAlign.start,
                                   ),
                                 ],
                               ),
@@ -234,7 +237,7 @@ class _LoginPageState extends State<LoginPage> {
                               style: GoogleFonts.inter(
                                 fontSize: 14.0,
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.textDark,
+                                color: ink,
                               ),
                             ),
                             const SizedBox(height: 8.0),
@@ -243,13 +246,13 @@ class _LoginPageState extends State<LoginPage> {
                               keyboardType: TextInputType.emailAddress,
                               style: GoogleFonts.inter(
                                 fontSize: 14.0,
-                                color: AppColors.textDark,
+                                color: ink,
                               ),
                               decoration: InputDecoration(
                                 hintText: 'contoh@email.com',
                                 hintStyle: GoogleFonts.inter(
                                   fontSize: 14.0,
-                                  color: AppColors.textGrey.withAlpha(178),
+                                  color: const Color(0xFF53657A),
                                 ),
                                 prefixIcon: const Icon(
                                   Icons.mail_outline_rounded,
@@ -279,7 +282,7 @@ class _LoginPageState extends State<LoginPage> {
                                     width: 1.5,
                                   ),
                                 ),
-                                errorStyle: GoogleFonts.inter(fontSize: 12.0),
+                                errorStyle: GoogleFonts.inter(fontSize: 13),
                               ),
                               validator: (value) {
                                 if (value == null || value.isEmpty) {
@@ -301,7 +304,7 @@ class _LoginPageState extends State<LoginPage> {
                               style: GoogleFonts.inter(
                                 fontSize: 14.0,
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.textDark,
+                                color: ink,
                               ),
                             ),
                             const SizedBox(height: 8.0),
@@ -310,13 +313,13 @@ class _LoginPageState extends State<LoginPage> {
                               obscureText: _obscurePassword,
                               style: GoogleFonts.inter(
                                 fontSize: 14.0,
-                                color: AppColors.textDark,
+                                color: ink,
                               ),
                               decoration: InputDecoration(
                                 hintText: '••••••••',
                                 hintStyle: GoogleFonts.inter(
                                   fontSize: 14.0,
-                                  color: AppColors.textGrey.withAlpha(178),
+                                  color: const Color(0xFF53657A),
                                 ),
                                 prefixIcon: const Icon(
                                   Icons.lock_outline_rounded,
@@ -360,7 +363,7 @@ class _LoginPageState extends State<LoginPage> {
                                     width: 1.5,
                                   ),
                                 ),
-                                errorStyle: GoogleFonts.inter(fontSize: 12.0),
+                                errorStyle: GoogleFonts.inter(fontSize: 13),
                               ),
                               validator: (value) {
                                 if (value == null || value.isEmpty) {
@@ -389,14 +392,14 @@ class _LoginPageState extends State<LoginPage> {
                                 },
                                 style: TextButton.styleFrom(
                                   padding: EdgeInsets.zero,
-                                  minimumSize: const Size(0, 0),
+                                  minimumSize: const Size(44, 44),
                                   tapTargetSize:
                                       MaterialTapTargetSize.shrinkWrap,
                                 ),
                                 child: Text(
                                   'Lupa Kata Sandi?',
                                   style: GoogleFonts.inter(
-                                    fontSize: 12.0,
+                                    fontSize: 13,
                                     fontWeight: FontWeight.w600,
                                     color: AppColors.medicalBlue,
                                   ),
@@ -456,8 +459,10 @@ class _LoginPageState extends State<LoginPage> {
                             // Tautan untuk pindah ke halaman daftar
                             const SizedBox(height: 16.0),
                             Center(
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
+                              child: Wrap(
+                                alignment: WrapAlignment.center,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+
                                 children: [
                                   Text(
                                     'Belum punya akun? ',
@@ -478,12 +483,18 @@ class _LoginPageState extends State<LoginPage> {
                                               ),
                                             );
                                           },
-                                    child: Text(
-                                      'Daftar',
-                                      style: GoogleFonts.inter(
-                                        fontSize: 14.0,
-                                        fontWeight: FontWeight.bold,
-                                        color: AppColors.medicalBlue,
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 14,
+                                      ),
+                                      child: Text(
+                                        'Daftar',
+                                        style: GoogleFonts.inter(
+                                          fontSize: 14.0,
+                                          fontWeight: FontWeight.bold,
+                                          color: AppColors.medicalBlue,
+                                        ),
                                       ),
                                     ),
                                   ),

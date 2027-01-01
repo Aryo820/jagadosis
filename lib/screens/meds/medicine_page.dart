@@ -1,3 +1,4 @@
+import 'package:aplikasi/screens/schedule_style.dart';
 import 'package:aplikasi/models/medicine_model.dart';
 import 'package:aplikasi/repositories/medicine_repository.dart';
 import 'package:aplikasi/screens/meds/medicine_form_page.dart';
@@ -9,16 +10,19 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 class MedsPage extends StatefulWidget {
-  const MedsPage({super.key});
+  const MedsPage({super.key, this.medicines});
+  final MedicineRepository? medicines;
 
   @override
   State<MedsPage> createState() => _MedsPageState();
 }
 
 class _MedsPageState extends State<MedsPage> {
-  final MedicineRepository _medicineRepo = MedicineRepository();
+  late final MedicineRepository _medicineRepo =
+      widget.medicines ?? MedicineRepository();
   List<MedicineModel> _medicines = [];
   bool _isLoading = true;
+  bool _failed = false;
 
   @override
   void initState() {
@@ -48,11 +52,13 @@ class _MedsPageState extends State<MedsPage> {
       setState(() {
         _medicines = list;
         _isLoading = false;
+        _failed = false;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
+        _failed = true;
       });
     }
   }
@@ -81,7 +87,7 @@ class _MedsPageState extends State<MedsPage> {
             'Isi Ulang Stok',
             style: GoogleFonts.plusJakartaSans(
               fontWeight: FontWeight.bold,
-              color: AppColors.textDark,
+              color: ink,
             ),
           ),
           content: Column(
@@ -105,7 +111,7 @@ class _MedsPageState extends State<MedsPage> {
                       controller.text = preset.toString();
                     },
                     labelStyle: GoogleFonts.inter(
-                      fontSize: 12.0,
+                      fontSize: 13,
                       fontWeight: FontWeight.bold,
                       color: AppColors.medicalBlue,
                     ),
@@ -141,7 +147,7 @@ class _MedsPageState extends State<MedsPage> {
                 Navigator.pop(dialogContext, parsed);
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.wellnessGreen,
+                backgroundColor: positive,
                 foregroundColor: Colors.white,
               ),
               child: const Text('Tambah'),
@@ -167,7 +173,7 @@ class _MedsPageState extends State<MedsPage> {
           'Stok ${medicine.medicineName} ditambah menjadi ${updated.stock}.',
           style: GoogleFonts.inter(),
         ),
-        backgroundColor: AppColors.wellnessGreen,
+        backgroundColor: positive,
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 2),
       ),
@@ -180,42 +186,47 @@ class _MedsPageState extends State<MedsPage> {
     final finishedMeds = _medicines.where((m) => m.isExpired()).toList();
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundBlue,
+      backgroundColor: sheet,
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
+        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Judul bagian
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+
               children: [
                 Text(
                   'Daftar Obat Aktif',
                   style: GoogleFonts.plusJakartaSans(
                     fontWeight: FontWeight.bold,
                     fontSize: 20.0,
-                    color: AppColors.textDark,
+                    color: ink,
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10.0,
-                    vertical: 4.0,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryContainer.withAlpha(50),
-                    borderRadius: BorderRadius.circular(20.0),
-                  ),
-                  child: Text(
-                    '${activeMeds.length} OBAT',
-                    style: GoogleFonts.inter(
-                      fontSize: 10.0,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.medicalBlue,
+                if (!_isLoading && !_failed)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10.0,
+                      vertical: 4.0,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryContainer.withAlpha(50),
+                      borderRadius: BorderRadius.circular(20.0),
+                    ),
+                    child: Text(
+                      '${activeMeds.length} OBAT',
+                      style: GoogleFonts.inter(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.medicalBlue,
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
             const SizedBox(height: 16.0),
@@ -229,6 +240,8 @@ class _MedsPageState extends State<MedsPage> {
                   ),
                 ),
               )
+            else if (_failed)
+              LoadFailure(_loadMedicines)
             else if (_medicines.isEmpty)
               _buildEmptyState()
             else ...[
@@ -247,8 +260,10 @@ class _MedsPageState extends State<MedsPage> {
                 ...activeMeds.map((m) => _buildMedCardWrapper(context, m)),
               if (finishedMeds.isNotEmpty) ...[
                 const SizedBox(height: 16.0),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  runSpacing: 8,
+                  spacing: 12,
                   children: [
                     Text(
                       'Pengobatan Selesai',
@@ -270,7 +285,7 @@ class _MedsPageState extends State<MedsPage> {
                       child: Text(
                         '${finishedMeds.length} SELESAI',
                         style: GoogleFonts.inter(
-                          fontSize: 10.0,
+                          fontSize: 13,
                           fontWeight: FontWeight.bold,
                           color: AppColors.textGrey,
                         ),
@@ -286,26 +301,31 @@ class _MedsPageState extends State<MedsPage> {
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () async {
-          final result = await Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => const MedicineFormPage()),
-          );
-          if (result == true) {
-            _loadMedicines();
-          }
-        },
-        backgroundColor: AppColors.medicalBlue,
-        foregroundColor: AppColors.surfaceWhite,
-        icon: const Icon(Icons.add_rounded),
-        label: Text(
-          'Tambah Obat',
-          style: GoogleFonts.inter(fontWeight: FontWeight.bold),
-        ),
-      ),
+      floatingActionButton: _medicines.isEmpty && !_failed
+          ? null
+          : _addButton(),
     );
   }
+
+  Widget _addButton() => FloatingActionButton.extended(
+    elevation: 0,
+    onPressed: () async {
+      final result = await Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => const MedicineFormPage()),
+      );
+      if (result == true) {
+        _loadMedicines();
+      }
+    },
+    backgroundColor: AppColors.medicalBlue,
+    foregroundColor: AppColors.surfaceWhite,
+    icon: const Icon(Icons.add_rounded),
+    label: Text(
+      'Tambah Obat',
+      style: GoogleFonts.inter(fontWeight: FontWeight.bold),
+    ),
+  );
 
   Widget _buildMedCardWrapper(BuildContext context, MedicineModel medicine) {
     final parts = medicine.dose.split(' • ');
@@ -327,7 +347,7 @@ class _MedsPageState extends State<MedsPage> {
     final checkText = (form.isNotEmpty ? form : dosage).toLowerCase();
     if (checkText.contains('kapsul')) {
       icon = Icons.healing_rounded;
-      color = AppColors.wellnessGreen;
+      color = positive;
     } else if (checkText.contains('sirup') ||
         checkText.contains('sendok') ||
         checkText.contains('ml')) {
@@ -351,7 +371,7 @@ class _MedsPageState extends State<MedsPage> {
         medicine.medicineName,
         doseText,
         instructionText,
-        'Jadwal minum: Pukul ${medicine.scheduleTime}',
+        medicine.scheduleTime,
         icon,
         color,
         medicineId: medicine.id,
@@ -364,12 +384,12 @@ class _MedsPageState extends State<MedsPage> {
   Widget _buildEmptyState() {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 60.0),
+        padding: const EdgeInsets.symmetric(vertical: 36),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              padding: const EdgeInsets.all(24.0),
+              padding: const EdgeInsets.all(16.0),
               decoration: BoxDecoration(
                 color: AppColors.medicalBlue.withAlpha(20),
                 shape: BoxShape.circle,
@@ -382,18 +402,19 @@ class _MedsPageState extends State<MedsPage> {
             ),
             const SizedBox(height: 20.0),
             Text(
-              'Belum Ada Obat Terdaftar',
+              'Belum ada obat',
+              textAlign: TextAlign.center,
               style: GoogleFonts.plusJakartaSans(
                 fontSize: 18.0,
                 fontWeight: FontWeight.bold,
-                color: AppColors.textDark,
+                color: ink,
               ),
             ),
             const SizedBox(height: 8.0),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24.0),
+              padding: const EdgeInsets.symmetric(horizontal: 16.0),
               child: Text(
-                'Tambahkan obat baru untuk mulai memantau dosis dan jadwal minum obat Anda.',
+                'Tambahkan nama, dosis, dan waktu minum obat untuk membuat jadwal.',
                 textAlign: TextAlign.center,
                 style: GoogleFonts.inter(
                   fontSize: 14.0,
@@ -401,6 +422,8 @@ class _MedsPageState extends State<MedsPage> {
                 ),
               ),
             ),
+            const SizedBox(height: 20),
+            _addButton(),
           ],
         ),
       ),
@@ -426,7 +449,7 @@ class _MedsPageState extends State<MedsPage> {
           Text(
             label,
             style: GoogleFonts.inter(
-              fontSize: 10.5,
+              fontSize: 13,
               fontWeight: FontWeight.w600,
               color: color,
             ),
@@ -501,12 +524,12 @@ class _MedsPageState extends State<MedsPage> {
         );
       } else {
         final days = medicine.estimatedDaysLeft;
-        final suffix = (days != null && days > 0) ? ' (~${days}h)' : '';
+        final suffix = (days != null && days > 0) ? ' (~$days hari)' : '';
         badges.add(
           _buildInfoBadge(
             icon: Icons.inventory_2_outlined,
             label: 'Stok ${medicine.stock}$suffix',
-            color: AppColors.wellnessGreen,
+            color: positive,
           ),
         );
       }
@@ -567,7 +590,7 @@ class _MedsPageState extends State<MedsPage> {
               ),
               child: Icon(icon, color: cardColor, size: 24.0),
             ),
-            const SizedBox(width: 16.0),
+            const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -575,11 +598,9 @@ class _MedsPageState extends State<MedsPage> {
                   Text(
                     name,
                     style: GoogleFonts.plusJakartaSans(
-                      fontSize: 16.0,
+                      fontSize: 17,
                       fontWeight: FontWeight.bold,
-                      color: isExpired
-                          ? AppColors.textGrey
-                          : AppColors.textDark,
+                      color: isExpired ? AppColors.textGrey : ink,
                     ),
                   ),
                   const SizedBox(height: 4.0),
@@ -588,16 +609,14 @@ class _MedsPageState extends State<MedsPage> {
                     style: GoogleFonts.inter(
                       fontSize: 13.0,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textDark.withAlpha(
-                        isExpired ? 140 : 200,
-                      ),
+                      color: ink.withAlpha(isExpired ? 140 : 200),
                     ),
                   ),
                   const SizedBox(height: 2.0),
                   Text(
                     instructions,
                     style: GoogleFonts.inter(
-                      fontSize: 12.0,
+                      fontSize: 13,
                       color: AppColors.textGrey,
                     ),
                   ),
@@ -610,15 +629,7 @@ class _MedsPageState extends State<MedsPage> {
                         color: AppColors.textGrey,
                       ),
                       const SizedBox(width: 4.0),
-                      Expanded(
-                        child: Text(
-                          timeInfo,
-                          style: GoogleFonts.inter(
-                            fontSize: 10,
-                            color: AppColors.textGrey,
-                          ),
-                        ),
-                      ),
+                      Expanded(child: Text(timeInfo, style: clockStyle(15))),
                     ],
                   ),
                   if (badges.isNotEmpty) ...[
@@ -633,14 +644,12 @@ class _MedsPageState extends State<MedsPage> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10.0,
-                          vertical: 5.0,
+                          vertical: 13,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.wellnessGreen.withAlpha(20),
+                          color: positive.withAlpha(20),
                           borderRadius: BorderRadius.circular(8.0),
-                          border: Border.all(
-                            color: AppColors.wellnessGreen.withAlpha(80),
-                          ),
+                          border: Border.all(color: positive.withAlpha(80)),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -648,15 +657,15 @@ class _MedsPageState extends State<MedsPage> {
                             const Icon(
                               Icons.add_box_outlined,
                               size: 14.0,
-                              color: AppColors.wellnessGreen,
+                              color: positive,
                             ),
                             const SizedBox(width: 4.0),
                             Text(
                               'Isi Ulang Stok',
                               style: GoogleFonts.inter(
-                                fontSize: 11.0,
+                                fontSize: 13,
                                 fontWeight: FontWeight.bold,
-                                color: AppColors.wellnessGreen,
+                                color: positive,
                               ),
                             ),
                           ],
@@ -694,12 +703,12 @@ class _MedsPageState extends State<MedsPage> {
                               ListTile(
                                 leading: const Icon(
                                   Icons.add_box_rounded,
-                                  color: AppColors.wellnessGreen,
+                                  color: positive,
                                 ),
                                 title: Text(
                                   'Isi Ulang Stok',
                                   style: GoogleFonts.inter(
-                                    color: AppColors.wellnessGreen,
+                                    color: positive,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),

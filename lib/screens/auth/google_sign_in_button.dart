@@ -23,7 +23,7 @@ class AuthOrDivider extends StatelessWidget {
           child: Text(
             'atau',
             style: GoogleFonts.inter(
-              fontSize: 12.5,
+              fontSize: 13,
               fontWeight: FontWeight.w500,
               color: AppColors.textGrey,
             ),
@@ -63,7 +63,7 @@ class GoogleSignInButton extends StatelessWidget {
         style: OutlinedButton.styleFrom(
           backgroundColor: AppColors.surfaceWhite,
           foregroundColor: AppColors.textDark,
-          disabledForegroundColor: AppColors.textGrey.withAlpha(140),
+          disabledForegroundColor: const Color(0xFF53657A),
           side: BorderSide(
             color: onPressed == null
                 ? AppColors.outlineVariant.withAlpha(100)

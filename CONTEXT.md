@@ -178,6 +178,10 @@ sequenceDiagram
 - **Teks legal vs Data safety:** kebijakan privasi menyebut kontak darurat ikut dikumpulkan (padahal lokal di SharedPreferences), sedangkan pusat bantuan bilang data tidak diunggah ke server (padahal tersimpan di Firestore). Selaraskan sebelum deklarasi Keamanan data dikirim.
 - **Peringatan Built-in Kotlin:** Flutter 3.50.1 memperingatkan `alarm`, `firebase_auth`, `firebase_core`, dan `firebase_crashlytics` masih memakai Kotlin Gradle Plugin. Flutter versi berikutnya akan menolak build sampai plugin/konfigurasi dimigrasi.
 
+## Tinjauan visual
+
+Gaya lokal halaman sasaran ada di `lib/screens/schedule_style.dart`. Beranda dan Riwayat mendahulukan jadwal dan catatan; tanpa data berbeda dari kepatuhan terukur 0%. `test/visual_review_test.dart` memasok repositori tiruan, jam tetap dan preferensi sintetis. Untuk PNG 780 px, siapkan `build/Inter.ttf` dan `build/PlusJakartaSans.ttf`, lalu `rtk proxy flutter test --dart-define=REVIEW=putaran1 test/visual_review_test.dart`. Hasil lokal di `build/review/`, bukan untuk commit.
+
 ## Perintah umum
 
 ```powershell
@@ -223,3 +227,4 @@ firebase deploy --only firestore:rules   # deploy rules
 | 2026-12-17 | Tambah `.vscode/settings.json` agar `[dart]` memakai formatter `Dart-Code.dart-code` (global settings memakai Prettier). Flutter SDK dipulihkan di `C:\flutter` (Flutter 3.50.3 / Dart 3.14.3); `dart format lib test` bersih (19 file dirapikan) |
 | 2026-12-17 | Sederhanakan kondisi `_getGreeting()` di `home_page.dart`: `hour > 14 && hour < 18` → `hour < 18` (perilaku sama) |
 | 2026-12-26 | Hapus kewajiban verifikasi email untuk pengguna login: hapus `utils/email_verification_guard.dart`, banner & guard di `home_page.dart`/`medicine_page.dart`/`profile_page.dart`, method verifikasi di `auth_service.dart`, longgarkan `firestore.rules` (sudah di-deploy ke `jagadosis-cfc6e`), sederhanakan pesan daftar (`register_page.dart`) & error simpan obat (`medicine_form_page.dart`), PRD disinkronkan; `flutter analyze` bersih, 52 test lulus |
+| 2027-01-01 | Rancangan 1 putaran 1: 11 halaman dan navigasi di `lib/screens`, uji 320/360/390/430 di `test/visual_review_test.dart` serta `test/medicine_form_widget_test.dart`. 101 tes lulus, penilaian visual belum dilakukan. |

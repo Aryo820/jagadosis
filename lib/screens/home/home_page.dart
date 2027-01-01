@@ -1,3 +1,4 @@
+import 'package:aplikasi/screens/schedule_style.dart';
 import 'package:aplikasi/database/preference_handler.dart';
 import 'package:aplikasi/models/history_model.dart';
 import 'package:aplikasi/models/medicine_model.dart';
@@ -109,11 +110,17 @@ HomeScheduleSummary computeHomeScheduleSummary(
 }
 
 class HomePage extends StatefulWidget {
+  final MedicineRepository? medicines;
+  final HistoryRepository? history;
+  final DateTime Function()? now;
   final VoidCallback? onAddMedTap;
   final VoidCallback? onHistoryTap;
   final VoidCallback? onFamilyTap;
 
   const HomePage({
+    this.medicines,
+    this.history,
+    this.now,
     super.key,
     this.onAddMedTap,
     this.onHistoryTap,
@@ -125,12 +132,17 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  final MedicineRepository _medicineRepo = MedicineRepository();
-  final HistoryRepository _historyRepo = HistoryRepository();
+  late final MedicineRepository _medicineRepo =
+      widget.medicines ?? MedicineRepository();
+  late final HistoryRepository _historyRepo =
+      widget.history ?? HistoryRepository();
+  DateTime _now() => widget.now?.call() ?? DateTime.now();
 
   List<MedicineModel> _medicines = [];
   List<MedicineModel> _lowStockMedicines = [];
+  bool _failed = false;
   bool _isLoading = true;
+  int _total = 0;
   int _activeTodayCount = 0;
   HomeDoseSlot? _nextPendingSlot;
   int _adherencePercent = 0;
@@ -162,14 +174,14 @@ class _HomePageState extends State<HomePage> {
     final minute = int.tryParse(parts[1]);
     if (hour == null || minute == null) return false;
 
-    final now = DateTime.now();
+    final now = _now();
     final slotToday = DateTime(now.year, now.month, now.day, hour, minute);
 
     return slotToday.isBefore(now) && !slotToday.isBefore(createdAt);
   }
 
   Future<void> _checkAndMarkMissed(List<MedicineModel> medicines) async {
-    final today = MedicineModel.dateOnly(DateTime.now());
+    final today = MedicineModel.dateOnly(_now());
     for (final med in medicines) {
       if (!med.isActiveOn(today)) continue;
 
@@ -188,7 +200,7 @@ class _HomePageState extends State<HomePage> {
           final hour = int.tryParse(parts[0]) ?? 0;
           final minute = int.tryParse(parts[1]) ?? 0;
 
-          final now = DateTime.now();
+          final now = _now();
           // Buat tanggal dan jam sesuai jadwal obat yang terlewat
           final scheduleTime = DateTime(
             now.year,
@@ -219,7 +231,7 @@ class _HomePageState extends State<HomePage> {
   Future<List<MedicineModel>> _rollOverOldStatuses(
     List<MedicineModel> medicines,
   ) async {
-    final today = MedicineModel.dateKey(DateTime.now());
+    final today = MedicineModel.dateKey(_now());
     final todayDate = DateTime.tryParse(today);
     final updatedMedicines = <MedicineModel>[];
 
@@ -293,22 +305,25 @@ class _HomePageState extends State<HomePage> {
       await _checkAndMarkMissed(todayList);
 
       final list = await _medicineRepo.getAllMedicines();
-      final summary = computeHomeScheduleSummary(list);
+      final summary = computeHomeScheduleSummary(list, now: widget.now?.call());
 
       StreakStats streak = _streakStats;
       try {
         final recentHistories = await _historyRepo.getHistoriesSince(
-          DateTime.now().subtract(const Duration(days: 90)),
+          _now().subtract(const Duration(days: 90)),
         );
         streak = StreakCalculator.calculate(
           histories: recentHistories,
           medicines: list,
+          now: widget.now?.call(),
         );
       } catch (_) {}
 
       if (!mounted) return;
       setState(() {
         _medicines = list;
+        _failed = false;
+        _total = summary.totalSlotsToday;
         _activeTodayCount = summary.activeTodayCount;
         _nextPendingSlot = summary.nextPendingSlot;
         _adherencePercent = summary.adherencePercent;
@@ -320,6 +335,7 @@ class _HomePageState extends State<HomePage> {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
+        _failed = true;
       });
     }
   }
@@ -360,7 +376,7 @@ class _HomePageState extends State<HomePage> {
         content: Text(
           '${slot.medicine.medicineName} (${slot.time}) berhasil diminum!$stockSuffix',
         ),
-        backgroundColor: AppColors.wellnessGreen,
+        backgroundColor: positive,
         duration: const Duration(seconds: 2),
       ),
     );
@@ -368,7 +384,7 @@ class _HomePageState extends State<HomePage> {
 
   /// Memformat tanggal hari ini dalam format Bahasa Indonesia.
   String _getFormattedDate() {
-    final now = DateTime.now();
+    final now = _now();
     const days = [
       'Minggu',
       'Senin',
@@ -396,7 +412,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   String _getGreeting() {
-    final hour = DateTime.now().hour;
+    final hour = _now().hour;
     if (hour < 12) {
       return 'Pagi';
     } else if (hour < 15) {
@@ -411,13 +427,13 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.backgroundBlue,
+      backgroundColor: sheet,
       body: RefreshIndicator(
         onRefresh: _loadData,
         color: AppColors.medicalBlue,
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
+          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -426,9 +442,9 @@ class _HomePageState extends State<HomePage> {
               Text(
                 'Selamat ${_getGreeting()}, ${PreferenceHandler.userName}',
                 style: GoogleFonts.plusJakartaSans(
-                  fontSize: 24.0,
+                  fontSize: 21,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textDark,
+                  color: ink,
                 ),
               ),
               const SizedBox(height: 2.0),
@@ -441,134 +457,35 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
               const SizedBox(height: 20.0),
-
-              // Bagian progres kepatuhan
-              Container(
-                padding: const EdgeInsets.all(20.0),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceWhite,
-                  borderRadius: BorderRadius.circular(16.0),
-                  border: Border.all(
-                    color: AppColors.outlineVariant.withAlpha(50),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withAlpha(10),
-                      blurRadius: 16.0,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Kepatuhan Hari Ini',
-                            style: GoogleFonts.plusJakartaSans(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16.0,
-                              color: AppColors.textDark,
-                            ),
-                          ),
-                          const SizedBox(height: 2.0),
-                          Text(
-                            _activeTodayCount == 0 && _medicines.isNotEmpty
-                                ? 'Tidak ada jadwal obat untuk hari ini.'
-                                : _adherencePercent == 100
-                                ? 'Kepatuhan Anda sempurna hari ini!'
-                                : 'Bagus, mari minum obat tepat waktu!',
-                            style: GoogleFonts.inter(
-                              fontSize: 12.0,
-                              color: AppColors.textGrey,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 12.0),
-                    // Lingkaran progres
-                    SizedBox(
-                      width: 64.0,
-                      height: 64.0,
-                      child: Stack(
-                        children: [
-                          Center(
-                            child: SizedBox(
-                              width: 56.0,
-                              height: 56.0,
-                              child: CircularProgressIndicator(
-                                value: _adherencePercent / 100.0,
-                                backgroundColor: AppColors.outlineVariant
-                                    .withAlpha(60),
-                                color: AppColors.wellnessGreen,
-                                strokeWidth: 5.5,
-                              ),
-                            ),
-                          ),
-                          Center(
-                            child: Text(
-                              '$_adherencePercent%',
-                              style: GoogleFonts.plusJakartaSans(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13.0,
-                                color: AppColors.wellnessGreen,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12.0),
-
-              // Strip Streak Kepatuhan (ketuk untuk melihat pencapaian di Riwayat)
-              _buildStreakBanner(),
-
-              if (_lowStockMedicines.isNotEmpty) ...[
-                const SizedBox(height: 12.0),
-                _buildLowStockBanner(),
-              ],
-              const SizedBox(height: 24.0),
-
-              // Kartu jadwal hari ini (pengingat berikutnya)
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Jadwal Terdekat',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 18.0,
-                      color: AppColors.textDark,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12.0),
-
+              Text('Jadwal hari ini', style: heading(18)),
+              const SizedBox(height: 12),
               if (_isLoading)
-                const Center(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(vertical: 40.0),
-                    child: CircularProgressIndicator(
-                      color: AppColors.medicalBlue,
-                    ),
-                  ),
-                )
-              else if (_medicines.isEmpty)
-                _buildNoMedicinesCard()
-              else if (_activeTodayCount == 0)
-                _buildRestDayCard()
-              else if (_nextPendingSlot == null)
-                _buildAllTakenCard()
-              else
-                _buildPendingMedCard(_nextPendingSlot!),
+                const Center(child: CircularProgressIndicator())
+              else if (_failed)
+                LoadFailure(_loadData)
+              else ...[
+                if (_medicines.isEmpty)
+                  _buildNoMedicinesCard()
+                else if (_activeTodayCount == 0)
+                  _buildRestDayCard()
+                else if (_nextPendingSlot == null)
+                  _buildAllTakenCard()
+                else
+                  _buildPendingMedCard(_nextPendingSlot!),
+                if (_lowStockMedicines.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  _buildLowStockBanner(),
+                ],
+                const SizedBox(height: 24),
+                AdherencePanel(
+                  label: 'Kepatuhan hari ini',
+                  percent: _adherencePercent,
+                  total: _total,
+                  empty: 'Belum ada jadwal',
+                ),
+                const SizedBox(height: 12),
+                _buildStreakBanner(),
+              ],
 
               const SizedBox(height: 24.0),
             ],
@@ -583,7 +500,7 @@ class _HomePageState extends State<HomePage> {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: AppColors.surfaceWhite,
+        color: const Color(0xFFE4EFFF),
         borderRadius: BorderRadius.circular(16.0),
         border: Border.all(color: AppColors.outlineVariant.withAlpha(100)),
       ),
@@ -593,27 +510,30 @@ class _HomePageState extends State<HomePage> {
           const Icon(
             Icons.medical_services_outlined,
             size: 40.0,
-            color: AppColors.textGrey,
+            color: AppColors.medicalBlue,
           ),
           const SizedBox(height: 12.0),
           Text(
-            'Belum Ada Jadwal Obat',
+            'Belum ada jadwal obat',
             style: GoogleFonts.plusJakartaSans(
               fontSize: 16.0,
               fontWeight: FontWeight.bold,
-              color: AppColors.textDark,
+              color: ink,
             ),
           ),
           const SizedBox(height: 6.0),
           Text(
-            'Silakan tambahkan jadwal obat Anda terlebih dahulu di menu Meds.',
+            'Tambahkan obat di tab Obat untuk melihat jadwal minum hari ini.',
             textAlign: TextAlign.center,
-            style: GoogleFonts.inter(fontSize: 12.0, color: AppColors.textGrey),
+            style: GoogleFonts.inter(fontSize: 13, color: AppColors.textGrey),
           ),
           const SizedBox(height: 16.0),
           ElevatedButton(
             onPressed: widget.onAddMedTap,
             style: ElevatedButton.styleFrom(
+              minimumSize: const Size(190, 48),
+              elevation: 0,
+              side: BorderSide.none,
               backgroundColor: AppColors.medicalBlue,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
@@ -628,7 +548,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _buildStreakBanner() {
-    const flameColor = Color(0xFFE65100);
+    const flameColor = positive;
     final streak = _streakStats.currentStreak;
     final longest = _streakStats.longestStreak;
 
@@ -659,7 +579,7 @@ class _HomePageState extends State<HomePage> {
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                Icons.local_fire_department_rounded,
+                Icons.emoji_events_outlined,
                 color: streak > 0 ? flameColor : AppColors.textGrey,
                 size: 22.0,
               ),
@@ -670,22 +590,21 @@ class _HomePageState extends State<HomePage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    streak > 0
-                        ? '$streak Hari Beruntun'
-                        : 'Mulai Streak Hari Ini',
+                    'Pencapaian',
+
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 14.0,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.textDark,
+                      color: ink,
                     ),
                   ),
                   const SizedBox(height: 2.0),
                   Text(
                     longest > 0
-                        ? 'Rekor terbaik: $longest hari • ${_streakStats.unlockedCount} lencana'
-                        : 'Minum obat tepat waktu untuk membuka lencana.',
+                        ? '$streak hari beruntun • Rekor $longest hari • ${_streakStats.unlockedCount} lencana'
+                        : 'Lihat catatan dan lencana Anda',
                     style: GoogleFonts.inter(
-                      fontSize: 11.5,
+                      fontSize: 13,
                       color: AppColors.textGrey,
                     ),
                   ),
@@ -740,14 +659,14 @@ class _HomePageState extends State<HomePage> {
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 13.5,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.textDark,
+                    color: ink,
                   ),
                 ),
                 const SizedBox(height: 2.0),
                 Text(
                   '$previewNames$extra',
                   style: GoogleFonts.inter(
-                    fontSize: 11.5,
+                    fontSize: 13,
                     color: AppColors.textGrey,
                   ),
                 ),
@@ -763,7 +682,7 @@ class _HomePageState extends State<HomePage> {
             child: Text(
               'Cek Stok',
               style: GoogleFonts.inter(
-                fontSize: 12.0,
+                fontSize: 13,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -795,14 +714,14 @@ class _HomePageState extends State<HomePage> {
             style: GoogleFonts.plusJakartaSans(
               fontSize: 16.0,
               fontWeight: FontWeight.bold,
-              color: AppColors.textDark,
+              color: ink,
             ),
           ),
           const SizedBox(height: 6.0),
           Text(
             'Semua obat Anda sedang libur jadwal hari ini, belum dimulai, atau sudah selesai pengobatannya.',
             textAlign: TextAlign.center,
-            style: GoogleFonts.inter(fontSize: 12.0, color: AppColors.textGrey),
+            style: GoogleFonts.inter(fontSize: 13, color: AppColors.textGrey),
           ),
         ],
       ),
@@ -828,25 +747,21 @@ class _HomePageState extends State<HomePage> {
       padding: const EdgeInsets.all(20.0),
       child: Column(
         children: [
-          const Icon(
-            Icons.check_circle_rounded,
-            size: 44.0,
-            color: AppColors.wellnessGreen,
-          ),
+          const Icon(Icons.check_circle_rounded, size: 44.0, color: positive),
           const SizedBox(height: 12.0),
           Text(
-            'Semua Obat Hari Ini Selesai!',
+            'Jadwal hari ini selesai',
             style: GoogleFonts.plusJakartaSans(
               fontSize: 16.0,
               fontWeight: FontWeight.bold,
-              color: AppColors.textDark,
+              color: ink,
             ),
           ),
           const SizedBox(height: 6.0),
           Text(
-            'Luar biasa! Anda telah meminum semua obat terjadwal Anda untuk hari ini.',
+            'Lihat Riwayat untuk memeriksa catatan setiap dosis.',
             textAlign: TextAlign.center,
-            style: GoogleFonts.inter(fontSize: 12.0, color: AppColors.textGrey),
+            style: GoogleFonts.inter(fontSize: 13, color: AppColors.textGrey),
           ),
         ],
       ),
@@ -894,99 +809,70 @@ class _HomePageState extends State<HomePage> {
         ],
       ),
       padding: const EdgeInsets.all(20.0),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 48.0,
-            height: 48.0,
-            decoration: BoxDecoration(
-              color: AppColors.surfaceWhite.withAlpha(50),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, color: AppColors.surfaceWhite, size: 28.0),
+          Row(
+            children: [
+              Icon(icon, color: Colors.white, size: 30),
+              const SizedBox(width: 12),
+              Text(slot.time, style: clockStyle(32, color: Colors.white)),
+            ],
           ),
-          const SizedBox(width: 16.0),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  medicine.medicineName,
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 18.0,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.surfaceWhite,
-                  ),
+          const SizedBox(height: 16),
+
+          Text(
+            medicine.medicineName,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 18.0,
+              fontWeight: FontWeight.bold,
+              color: AppColors.surfaceWhite,
+            ),
+          ),
+          const SizedBox(height: 4.0),
+          Text(
+            'Dosis: $doseInfo',
+            style: GoogleFonts.inter(fontSize: 15, color: Colors.white),
+          ),
+          const SizedBox(height: 12.0),
+          Wrap(
+            spacing: 8.0,
+            runSpacing: 6.0,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (medicine.tracksStock)
+                _buildCardMetaPill(
+                  medicine.isOutOfStock
+                      ? 'Stok habis'
+                      : 'Sisa ${medicine.stock}',
                 ),
-                const SizedBox(height: 4.0),
-                Text(
-                  'Dosis: $doseInfo',
-                  style: GoogleFonts.inter(
-                    fontSize: 12.5,
-                    color: AppColors.surfaceWhite.withAlpha(200),
-                  ),
+              if (remainingDays != null)
+                _buildCardMetaPill('Sisa $remainingDays hari'),
+            ],
+          ),
+          const SizedBox(height: 20.0),
+          SizedBox(
+            width: double.infinity,
+            height: 48.0,
+            child: ElevatedButton.icon(
+              onPressed: () => _markSlotAsTaken(slot),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.surfaceWhite,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                foregroundColor: AppColors.medicalBlue,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10.0),
                 ),
-                const SizedBox(height: 12.0),
-                Wrap(
-                  spacing: 8.0,
-                  runSpacing: 6.0,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.schedule_rounded,
-                          size: 16.0,
-                          color: AppColors.surfaceWhite,
-                        ),
-                        const SizedBox(width: 6.0),
-                        Text(
-                          slot.time,
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 16.0,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.surfaceWhite,
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (medicine.tracksStock)
-                      _buildCardMetaPill(
-                        medicine.isOutOfStock
-                            ? 'Stok habis'
-                            : 'Sisa ${medicine.stock}',
-                      ),
-                    if (remainingDays != null)
-                      _buildCardMetaPill('Sisa ${remainingDays}h'),
-                  ],
+              ),
+              icon: const Icon(Icons.check_circle_outline_rounded),
+              label: Text(
+                'Sudah diminum',
+                style: GoogleFonts.inter(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14.0,
                 ),
-                const SizedBox(height: 20.0),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48.0,
-                  child: ElevatedButton.icon(
-                    onPressed: () => _markSlotAsTaken(slot),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.surfaceWhite,
-                      foregroundColor: AppColors.medicalBlue,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10.0),
-                      ),
-                    ),
-                    icon: const Icon(Icons.check_circle_outline_rounded),
-                    label: Text(
-                      'Tandai Sudah Diminum',
-                      style: GoogleFonts.inter(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14.0,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ],
@@ -1004,7 +890,7 @@ class _HomePageState extends State<HomePage> {
       child: Text(
         text,
         style: GoogleFonts.inter(
-          fontSize: 11.0,
+          fontSize: 13,
           fontWeight: FontWeight.w600,
           color: AppColors.surfaceWhite,
         ),

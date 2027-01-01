@@ -1,3 +1,4 @@
+import 'package:aplikasi/screens/schedule_style.dart';
 import 'package:aplikasi/models/history_model.dart';
 import 'package:aplikasi/repositories/history_repository.dart';
 import 'package:aplikasi/repositories/medicine_repository.dart';
@@ -10,7 +11,10 @@ import 'package:material_ui/material_ui.dart';
 enum CalendarViewMode { weekly, monthly, yearly }
 
 class HistoryPage extends StatefulWidget {
-  const HistoryPage({super.key});
+  const HistoryPage({super.key, this.medicines, this.history, this.now});
+  final MedicineRepository? medicines;
+  final HistoryRepository? history;
+  final DateTime Function()? now;
 
   @override
   State<HistoryPage> createState() => _HistoryPageState();
@@ -18,17 +22,20 @@ class HistoryPage extends StatefulWidget {
 
 class _HistoryPageState extends State<HistoryPage>
     with SingleTickerProviderStateMixin {
-  final HistoryRepository _historyRepo = HistoryRepository();
-  final MedicineRepository _medicineRepo = MedicineRepository();
+  late final HistoryRepository _historyRepo =
+      widget.history ?? HistoryRepository();
+  late final MedicineRepository _medicineRepo =
+      widget.medicines ?? MedicineRepository();
+  DateTime _now() => widget.now?.call() ?? DateTime.now();
 
-  DateTime _selectedDate = DateTime.now();
+  late DateTime _selectedDate = _now();
   List<HistoryModel> _histories = [];
   bool _isLoading = true;
+  bool _failed = false;
   int _weeklyAdherence = 0;
   StreakStats _streakStats = StreakStats.empty;
   CalendarViewMode _viewMode = CalendarViewMode.weekly;
 
-  // Untuk navigasi kalender tampilan bulanan
   late DateTime _displayedMonth;
   // Untuk navigasi tampilan tahunan
   late int _displayedYear;
@@ -74,7 +81,7 @@ class _HistoryPageState extends State<HistoryPage>
   Future<void> _loadStreak() async {
     try {
       final historiesFuture = _historyRepo.getHistoriesSince(
-        DateTime.now().subtract(const Duration(days: 365)),
+        _now().subtract(const Duration(days: 365)),
       );
       final medicinesFuture = _medicineRepo.getAllMedicines();
       final recentHistories = await historiesFuture;
@@ -82,6 +89,7 @@ class _HistoryPageState extends State<HistoryPage>
       final stats = StreakCalculator.calculate(
         histories: recentHistories,
         medicines: medicines,
+        now: widget.now?.call(),
       );
       if (!mounted) return;
       setState(() => _streakStats = stats);
@@ -115,10 +123,7 @@ class _HistoryPageState extends State<HistoryPage>
 
       // Kepatuhan harus mencerminkan periode yang sedang ditampilkan (catatan
       // yang baru diambil untuk hari/bulan/tahun ini), bukan total sepanjang
-      // waktu — kalau tidak, persentasenya tidak akan cocok dengan daftar yang
-      // muncul tepat di bawahnya. Kalau tidak ada catatan di periode ini, tidak
-      // ada kepatuhan yang bisa dihitung, jadi ditampilkan 0% bukan 100% yang
-      // menyesatkan.
+      // waktu. Tanpa catatan, panel menyembunyikan nilai hitung sementara 0.
       final takenCount = logs.where((log) => log.status == 'taken').length;
       final totalCount = logs.length;
 
@@ -133,6 +138,7 @@ class _HistoryPageState extends State<HistoryPage>
             ? 0
             : ((takenCount / totalCount) * 100).round();
         _isLoading = false;
+        _failed = false;
       });
 
       // Mulai ulang animasi fade
@@ -142,6 +148,7 @@ class _HistoryPageState extends State<HistoryPage>
       if (!mounted) return;
       setState(() {
         _isLoading = false;
+        _failed = true;
       });
     }
   }
@@ -226,30 +233,37 @@ class _HistoryPageState extends State<HistoryPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.backgroundBlue,
+      backgroundColor: sheet,
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
+        padding: EdgeInsets.symmetric(
+          horizontal: MediaQuery.sizeOf(context).width < 348 ? 4 : 16,
+          vertical: 16,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Kartu ringkasan kepatuhan
-            _buildAdherenceCard(),
-            const SizedBox(height: 16.0),
-
-            // Kartu streak & pencapaian kepatuhan
-            _buildStreakCard(),
-            const SizedBox(height: 24.0),
-
-            // Tombol pengalih mode tampilan
+            Text('Riwayat minum obat', style: heading(21)),
+            const SizedBox(height: 16),
             _buildViewModeToggle(),
-            const SizedBox(height: 16.0),
-
-            // Bagian kalender sesuai mode tampilan
+            const SizedBox(height: 12),
             _buildCalendarSection(),
-            const SizedBox(height: 24.0),
-
-            // Bagian data
-            FadeTransition(opacity: _fadeAnim, child: _buildDataSection()),
+            const SizedBox(height: 20),
+            if (_isLoading)
+              const Center(child: CircularProgressIndicator())
+            else if (_failed)
+              LoadFailure(_loadHistory)
+            else ...[
+              FadeTransition(opacity: _fadeAnim, child: _buildDataSection()),
+              const SizedBox(height: 20),
+              AdherencePanel(
+                label: 'Kepatuhan',
+                percent: _weeklyAdherence,
+                total: _histories.length,
+                empty: 'Belum ada catatan',
+              ),
+              const SizedBox(height: 12),
+              _buildStreakCard(),
+            ],
           ],
         ),
       ),
@@ -286,7 +300,8 @@ class _HistoryPageState extends State<HistoryPage>
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 250),
           curve: Curves.easeInOut,
-          padding: const EdgeInsets.symmetric(vertical: 10.0),
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
             color: isActive ? AppColors.medicalBlue : Colors.transparent,
             borderRadius: BorderRadius.circular(10.0),
@@ -335,18 +350,20 @@ class _HistoryPageState extends State<HistoryPage>
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              _getMonthYearName(_selectedDate),
-              style: GoogleFonts.plusJakartaSans(
-                fontWeight: FontWeight.bold,
-                fontSize: 18.0,
-                color: AppColors.textDark,
+            Expanded(
+              child: Text(
+                _getMonthYearName(_selectedDate),
+                style: GoogleFonts.plusJakartaSans(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18.0,
+                  color: ink,
+                ),
               ),
             ),
             TextButton.icon(
               onPressed: () {
                 setState(() {
-                  _selectedDate = DateTime.now();
+                  _selectedDate = _now();
                 });
                 _loadHistory();
               },
@@ -366,15 +383,15 @@ class _HistoryPageState extends State<HistoryPage>
           ],
         ),
         const SizedBox(height: 8.0),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: _getWeekDays().map((date) {
-              final isSameDay =
-                  date.year == _selectedDate.year &&
-                  date.month == _selectedDate.month &&
-                  date.day == _selectedDate.day;
-              return GestureDetector(
+        Row(
+          children: _getWeekDays().map((date) {
+            final isSameDay =
+                date.year == _selectedDate.year &&
+                date.month == _selectedDate.month &&
+                date.day == _selectedDate.day;
+            return Expanded(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
                 onTap: () {
                   setState(() {
                     _selectedDate = date;
@@ -385,11 +402,11 @@ class _HistoryPageState extends State<HistoryPage>
                   _getDayName(date.weekday),
                   date.day.toString(),
                   isActive: isSameDay,
-                  isFuture: date.isAfter(DateTime.now()),
+                  isFuture: date.isAfter(_now()),
                 ),
-              );
-            }).toList(),
-          ),
+              ),
+            );
+          }).toList(),
         ),
       ],
     );
@@ -397,7 +414,7 @@ class _HistoryPageState extends State<HistoryPage>
 
   // --- BULANAN ---
   Widget _buildMonthlyCalendar() {
-    final now = DateTime.now();
+    final now = _now();
     final daysInMonth = DateTime(
       _displayedMonth.year,
       _displayedMonth.month + 1,
@@ -412,7 +429,7 @@ class _HistoryPageState extends State<HistoryPage>
     final leadingBlanks = firstWeekday - 1;
 
     return Container(
-      padding: const EdgeInsets.all(16.0),
+      padding: const EdgeInsets.symmetric(vertical: 16),
       decoration: BoxDecoration(
         color: AppColors.surfaceWhite,
         borderRadius: BorderRadius.circular(16.0),
@@ -441,10 +458,7 @@ class _HistoryPageState extends State<HistoryPage>
                   });
                   _loadHistory();
                 },
-                icon: const Icon(
-                  Icons.chevron_left_rounded,
-                  color: AppColors.textDark,
-                ),
+                icon: const Icon(Icons.chevron_left_rounded, color: ink),
                 splashRadius: 20.0,
               ),
               Text(
@@ -452,7 +466,7 @@ class _HistoryPageState extends State<HistoryPage>
                 style: GoogleFonts.plusJakartaSans(
                   fontWeight: FontWeight.bold,
                   fontSize: 16.0,
-                  color: AppColors.textDark,
+                  color: ink,
                 ),
               ),
               IconButton(
@@ -465,10 +479,7 @@ class _HistoryPageState extends State<HistoryPage>
                   });
                   _loadHistory();
                 },
-                icon: const Icon(
-                  Icons.chevron_right_rounded,
-                  color: AppColors.textDark,
-                ),
+                icon: const Icon(Icons.chevron_right_rounded, color: ink),
                 splashRadius: 20.0,
               ),
             ],
@@ -481,12 +492,12 @@ class _HistoryPageState extends State<HistoryPage>
             children: ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
                 .map(
                   (d) => SizedBox(
-                    width: 36.0,
+                    width: 44.0,
                     child: Center(
                       child: Text(
                         d,
                         style: GoogleFonts.inter(
-                          fontSize: 11.0,
+                          fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: AppColors.textGrey,
                         ),
@@ -511,7 +522,7 @@ class _HistoryPageState extends State<HistoryPage>
                   final dayNum = cellIndex - leadingBlanks + 1;
 
                   if (dayNum < 1 || dayNum > daysInMonth) {
-                    return const SizedBox(width: 36.0, height: 36.0);
+                    return const SizedBox.square(dimension: 44);
                   }
 
                   final cellDate = DateTime(
@@ -547,8 +558,8 @@ class _HistoryPageState extends State<HistoryPage>
                       _loadHistory();
                     },
                     child: Container(
-                      width: 36.0,
-                      height: 36.0,
+                      width: 44.0,
+                      height: 44.0,
                       decoration: BoxDecoration(
                         color: isSelected
                             ? AppColors.medicalBlue
@@ -570,10 +581,10 @@ class _HistoryPageState extends State<HistoryPage>
                               color: isSelected
                                   ? Colors.white
                                   : isFuture
-                                  ? AppColors.textDark.withAlpha(100)
+                                  ? ink.withAlpha(100)
                                   : isToday
                                   ? AppColors.medicalBlue
-                                  : AppColors.textDark,
+                                  : ink,
                             ),
                           ),
                           if (hasLogs && !isSelected)
@@ -582,7 +593,7 @@ class _HistoryPageState extends State<HistoryPage>
                               height: 4.0,
                               margin: const EdgeInsets.only(top: 2.0),
                               decoration: const BoxDecoration(
-                                color: AppColors.wellnessGreen,
+                                color: positive,
                                 shape: BoxShape.circle,
                               ),
                             ),
@@ -601,7 +612,7 @@ class _HistoryPageState extends State<HistoryPage>
 
   // --- TAHUNAN ---
   Widget _buildYearlyCalendar() {
-    final now = DateTime.now();
+    final now = _now();
 
     return Container(
       padding: const EdgeInsets.all(16.0),
@@ -630,10 +641,7 @@ class _HistoryPageState extends State<HistoryPage>
                   });
                   _loadHistory();
                 },
-                icon: const Icon(
-                  Icons.chevron_left_rounded,
-                  color: AppColors.textDark,
-                ),
+                icon: const Icon(Icons.chevron_left_rounded, color: ink),
                 splashRadius: 20.0,
               ),
               Text(
@@ -641,7 +649,7 @@ class _HistoryPageState extends State<HistoryPage>
                 style: GoogleFonts.plusJakartaSans(
                   fontWeight: FontWeight.bold,
                   fontSize: 18.0,
-                  color: AppColors.textDark,
+                  color: ink,
                 ),
               ),
               IconButton(
@@ -651,10 +659,7 @@ class _HistoryPageState extends State<HistoryPage>
                   });
                   _loadHistory();
                 },
-                icon: const Icon(
-                  Icons.chevron_right_rounded,
-                  color: AppColors.textDark,
-                ),
+                icon: const Icon(Icons.chevron_right_rounded, color: ink),
                 splashRadius: 20.0,
               ),
             ],
@@ -669,7 +674,7 @@ class _HistoryPageState extends State<HistoryPage>
               crossAxisCount: 4,
               crossAxisSpacing: 10.0,
               mainAxisSpacing: 10.0,
-              childAspectRatio: 1.4,
+              mainAxisExtent: 60,
             ),
             itemCount: 12,
             itemBuilder: (context, index) {
@@ -702,7 +707,7 @@ class _HistoryPageState extends State<HistoryPage>
                   decoration: BoxDecoration(
                     color: isCurrentMonth
                         ? AppColors.medicalBlue.withAlpha(20)
-                        : AppColors.backgroundBlue,
+                        : sheet,
                     borderRadius: BorderRadius.circular(12.0),
                     border: Border.all(
                       color: isCurrentMonth
@@ -722,10 +727,10 @@ class _HistoryPageState extends State<HistoryPage>
                               ? FontWeight.bold
                               : FontWeight.w600,
                           color: isFutureMonth
-                              ? AppColors.textDark.withAlpha(100)
+                              ? ink.withAlpha(100)
                               : isCurrentMonth
                               ? AppColors.medicalBlue
-                              : AppColors.textDark,
+                              : ink,
                         ),
                       ),
                       if (monthLogCount > 0) ...[
@@ -733,9 +738,9 @@ class _HistoryPageState extends State<HistoryPage>
                         Text(
                           '$monthLogCount',
                           style: GoogleFonts.inter(
-                            fontSize: 10.0,
+                            fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.wellnessGreen,
+                            color: positive,
                           ),
                         ),
                       ],
@@ -752,15 +757,6 @@ class _HistoryPageState extends State<HistoryPage>
 
   // BAGIAN DATA
   Widget _buildDataSection() {
-    if (_isLoading) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.symmetric(vertical: 40.0),
-          child: CircularProgressIndicator(color: AppColors.medicalBlue),
-        ),
-      );
-    }
-
     switch (_viewMode) {
       case CalendarViewMode.weekly:
         return _buildDailyLogSection();
@@ -798,7 +794,7 @@ class _HistoryPageState extends State<HistoryPage>
           style: GoogleFonts.plusJakartaSans(
             fontWeight: FontWeight.bold,
             fontSize: 18.0,
-            color: AppColors.textDark,
+            color: ink,
           ),
         ),
         const SizedBox(height: 16.0),
@@ -851,7 +847,7 @@ class _HistoryPageState extends State<HistoryPage>
             style: GoogleFonts.plusJakartaSans(
               fontWeight: FontWeight.bold,
               fontSize: 18.0,
-              color: AppColors.textDark,
+              color: ink,
             ),
           ),
           const SizedBox(height: 16.0),
@@ -874,15 +870,17 @@ class _HistoryPageState extends State<HistoryPage>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: 8,
+          runSpacing: 8,
           children: [
             Text(
               periodTitle,
               style: GoogleFonts.plusJakartaSans(
                 fontWeight: FontWeight.bold,
                 fontSize: 18.0,
-                color: AppColors.textDark,
+                color: ink,
               ),
             ),
             Container(
@@ -897,7 +895,7 @@ class _HistoryPageState extends State<HistoryPage>
               child: Text(
                 '${_histories.length} catatan',
                 style: GoogleFonts.inter(
-                  fontSize: 12.0,
+                  fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: AppColors.medicalBlue,
                 ),
@@ -937,10 +935,13 @@ class _HistoryPageState extends State<HistoryPage>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Bagian atas berisi tanggal
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 8,
+            runSpacing: 8,
             children: [
               Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
                     width: 32.0,
@@ -969,13 +970,13 @@ class _HistoryPageState extends State<HistoryPage>
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 14.0,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.textDark,
+                          color: ink,
                         ),
                       ),
                       Text(
                         '$takenCount/${logs.length} diminum',
                         style: GoogleFonts.inter(
-                          fontSize: 11.0,
+                          fontSize: 13,
                           color: AppColors.textGrey,
                         ),
                       ),
@@ -991,17 +992,17 @@ class _HistoryPageState extends State<HistoryPage>
                 ),
                 decoration: BoxDecoration(
                   color: takenCount == logs.length
-                      ? AppColors.wellnessGreen.withAlpha(20)
+                      ? positive.withAlpha(20)
                       : const Color(0xFFEB5757).withAlpha(20),
                   borderRadius: BorderRadius.circular(12.0),
                 ),
                 child: Text(
                   takenCount == logs.length ? 'Lengkap' : 'Tidak Lengkap',
                   style: GoogleFonts.inter(
-                    fontSize: 10.0,
+                    fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: takenCount == logs.length
-                        ? AppColors.wellnessGreen
+                        ? positive
                         : const Color(0xFFEB5757),
                   ),
                 ),
@@ -1025,9 +1026,7 @@ class _HistoryPageState extends State<HistoryPage>
                       isTaken
                           ? Icons.check_circle_rounded
                           : Icons.cancel_rounded,
-                      color: isTaken
-                          ? AppColors.wellnessGreen
-                          : const Color(0xFFEB5757),
+                      color: isTaken ? positive : const Color(0xFFEB5757),
                       size: 20.0,
                     ),
                     const SizedBox(width: 10.0),
@@ -1037,14 +1036,14 @@ class _HistoryPageState extends State<HistoryPage>
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 13.0,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textDark,
+                          color: ink,
                         ),
                       ),
                     ),
                     Text(
                       timeString,
                       style: GoogleFonts.inter(
-                        fontSize: 11.0,
+                        fontSize: 13,
                         color: AppColors.textGrey,
                       ),
                     ),
@@ -1062,108 +1061,8 @@ class _HistoryPageState extends State<HistoryPage>
   // KARTU KEPATUHAN
   // ==========================================
 
-  Widget _buildAdherenceCard() {
-    return Container(
-      padding: const EdgeInsets.all(16.0),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceWhite,
-        borderRadius: BorderRadius.circular(16.0),
-        border: Border.all(color: AppColors.outlineVariant.withAlpha(50)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withAlpha(10),
-            blurRadius: 16.0,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Kepatuhan Total',
-                style: GoogleFonts.plusJakartaSans(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16.0,
-                  color: AppColors.textDark,
-                ),
-              ),
-              const SizedBox(height: 2.0),
-              Text(
-                'Kerja bagus menjaga kesehatan!',
-                style: GoogleFonts.inter(
-                  fontSize: 12.0,
-                  color: AppColors.textGrey,
-                ),
-              ),
-              const SizedBox(height: 8.0),
-              RichText(
-                text: TextSpan(
-                  children: [
-                    TextSpan(
-                      text: '$_weeklyAdherence% ',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 24.0,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.medicalBlue,
-                      ),
-                    ),
-                    TextSpan(
-                      text: 'Diminum tepat waktu',
-                      style: GoogleFonts.inter(
-                        fontSize: 12.0,
-                        color: AppColors.textGrey,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          SizedBox(
-            width: 56.0,
-            height: 56.0,
-            child: Stack(
-              children: [
-                Center(
-                  child: SizedBox(
-                    width: 50.0,
-                    height: 50.0,
-                    child: CircularProgressIndicator(
-                      value: _weeklyAdherence / 100.0,
-                      backgroundColor: AppColors.outlineVariant.withAlpha(60),
-                      color: AppColors.wellnessGreen,
-                      strokeWidth: 5.0,
-                    ),
-                  ),
-                ),
-                Center(
-                  child: Text(
-                    '$_weeklyAdherence%',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12.0,
-                      color: AppColors.wellnessGreen,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ==========================================
-  // KARTU STREAK & PENCAPAIAN
-  // ==========================================
-
   Widget _buildStreakCard() {
-    const flameColor = Color(0xFFE65100);
+    const flameColor = positive;
     final badges = _streakStats.badges.isEmpty
         ? StreakCalculator.milestones
               .map(
@@ -1217,11 +1116,11 @@ class _HistoryPageState extends State<HistoryPage>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Streak & Pencapaian',
+                      'Pencapaian',
                       style: GoogleFonts.plusJakartaSans(
                         fontWeight: FontWeight.bold,
                         fontSize: 15.0,
-                        color: AppColors.textDark,
+                        color: ink,
                       ),
                     ),
                     Text(
@@ -1229,7 +1128,7 @@ class _HistoryPageState extends State<HistoryPage>
                           ? 'Target berikutnya: ${nextBadge.title} (${nextBadge.targetDays} hari)'
                           : 'Semua lencana kepatuhan telah terbuka!',
                       style: GoogleFonts.inter(
-                        fontSize: 11.5,
+                        fontSize: 13,
                         color: AppColors.textGrey,
                       ),
                     ),
@@ -1243,7 +1142,7 @@ class _HistoryPageState extends State<HistoryPage>
             children: [
               Expanded(
                 child: _buildStreakStatTile(
-                  label: 'Saat Ini',
+                  label: 'Beruntun',
                   value: '${_streakStats.currentStreak} hari',
                   color: flameColor,
                 ),
@@ -1251,7 +1150,7 @@ class _HistoryPageState extends State<HistoryPage>
               const SizedBox(width: 8.0),
               Expanded(
                 child: _buildStreakStatTile(
-                  label: 'Rekor Terbaik',
+                  label: 'Rekor',
                   value: '${_streakStats.longestStreak} hari',
                   color: AppColors.medicalBlue,
                 ),
@@ -1259,60 +1158,60 @@ class _HistoryPageState extends State<HistoryPage>
               const SizedBox(width: 8.0),
               Expanded(
                 child: _buildStreakStatTile(
-                  label: 'Total Diminum',
+                  label: 'Diminum',
                   value: '${_streakStats.totalTakenDoses}x',
-                  color: AppColors.wellnessGreen,
+                  color: positive,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 14.0),
           Wrap(
-            spacing: 8.0,
-            runSpacing: 8.0,
+            spacing: 6,
+            runSpacing: 6,
             children: badges.map((badge) {
-              final bgColor = badge.unlocked
-                  ? AppColors.wellnessGreen.withAlpha(22)
-                  : AppColors.backgroundBlue;
+              final bgColor = badge.unlocked ? positive.withAlpha(22) : sheet;
               final borderColor = badge.unlocked
-                  ? AppColors.wellnessGreen.withAlpha(90)
+                  ? positive.withAlpha(90)
                   : AppColors.outlineVariant.withAlpha(80);
-              final textColor = badge.unlocked
-                  ? AppColors.wellnessGreen
-                  : AppColors.textGrey.withAlpha(150);
+              final textColor = badge.unlocked ? positive : AppColors.textGrey;
 
-              return Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10.0,
-                  vertical: 6.0,
-                ),
-                decoration: BoxDecoration(
-                  color: bgColor,
-                  borderRadius: BorderRadius.circular(10.0),
-                  border: Border.all(color: borderColor),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      badge.unlocked
-                          ? Icons.emoji_events_rounded
-                          : Icons.lock_outline_rounded,
-                      size: 14.0,
-                      color: textColor,
-                    ),
-                    const SizedBox(width: 5.0),
-                    Text(
-                      '${badge.title} (${badge.targetDays}h)',
-                      style: GoogleFonts.inter(
-                        fontSize: 11.0,
-                        fontWeight: badge.unlocked
-                            ? FontWeight.bold
-                            : FontWeight.w500,
+              return Tooltip(
+                message: badge.title,
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10.0,
+                    vertical: 6.0,
+                  ),
+                  decoration: BoxDecoration(
+                    color: bgColor,
+                    borderRadius: BorderRadius.circular(10.0),
+                    border: Border.all(color: borderColor),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        badge.unlocked
+                            ? Icons.emoji_events_rounded
+                            : Icons.lock_outline_rounded,
+                        size: 14.0,
                         color: textColor,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 5.0),
+                      Text(
+                        '${badge.targetDays} hari',
+                        style: GoogleFonts.inter(
+                          fontSize: 13,
+                          fontWeight: badge.unlocked
+                              ? FontWeight.bold
+                              : FontWeight.w500,
+                          color: textColor,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               );
             }).toList(),
@@ -1328,17 +1227,17 @@ class _HistoryPageState extends State<HistoryPage>
     required Color color,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 10.0),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.backgroundBlue,
+        color: sheet,
         borderRadius: BorderRadius.circular(12.0),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Text(
             label,
-            style: GoogleFonts.inter(fontSize: 10.5, color: AppColors.textGrey),
+            style: GoogleFonts.inter(fontSize: 13, color: AppColors.textGrey),
           ),
           const SizedBox(height: 2.0),
           Text(
@@ -1388,16 +1287,13 @@ class _HistoryPageState extends State<HistoryPage>
               style: GoogleFonts.plusJakartaSans(
                 fontSize: 16.0,
                 fontWeight: FontWeight.bold,
-                color: AppColors.textDark,
+                color: ink,
               ),
             ),
             const SizedBox(height: 4.0),
             Text(
               message,
-              style: GoogleFonts.inter(
-                fontSize: 12.0,
-                color: AppColors.textGrey,
-              ),
+              style: GoogleFonts.inter(fontSize: 13, color: AppColors.textGrey),
               textAlign: TextAlign.center,
             ),
           ],
@@ -1415,9 +1311,13 @@ class _HistoryPageState extends State<HistoryPage>
       child: _buildLogCard(
         log.medicineName,
         isMissed ? 'Obat terlewat' : 'Obat diminum tepat waktu',
-        log.status.toUpperCase(),
+        switch (log.status) {
+          'missed' => 'Terlewat',
+          'taken' => 'Diminum',
+          _ => log.status,
+        },
         timeString,
-        isMissed ? const Color(0xFFEB5757) : AppColors.wellnessGreen,
+        isMissed ? const Color(0xFFB3261E) : positive,
         isMissed ? Icons.cancel_rounded : Icons.check_circle_rounded,
       ),
     );
@@ -1432,7 +1332,7 @@ class _HistoryPageState extends State<HistoryPage>
     bool isFuture = false,
   }) {
     Color bg = AppColors.surfaceWhite;
-    Color textColor = AppColors.textDark;
+    Color textColor = ink;
     Color subColor = AppColors.textGrey;
 
     if (isActive) {
@@ -1440,14 +1340,13 @@ class _HistoryPageState extends State<HistoryPage>
       textColor = AppColors.surfaceWhite;
       subColor = AppColors.surfaceWhite.withAlpha(200);
     } else if (isFuture) {
-      textColor = AppColors.textDark.withAlpha(120);
-      subColor = AppColors.textGrey.withAlpha(120);
+      textColor = const Color(0xFF53657A);
+      subColor = textColor;
     }
 
     return Container(
-      width: 56.0,
       height: 72.0,
-      margin: const EdgeInsets.only(right: 10.0),
+      margin: const EdgeInsets.symmetric(horizontal: 2),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(12.0),
@@ -1472,7 +1371,7 @@ class _HistoryPageState extends State<HistoryPage>
           Text(
             dayName,
             style: GoogleFonts.inter(
-              fontSize: 11.0,
+              fontSize: 13,
               fontWeight: FontWeight.w500,
               color: subColor,
             ),
@@ -1492,7 +1391,7 @@ class _HistoryPageState extends State<HistoryPage>
               width: 5.0,
               height: 5.0,
               decoration: const BoxDecoration(
-                color: AppColors.wellnessGreen,
+                color: positive,
                 shape: BoxShape.circle,
               ),
             )
@@ -1526,7 +1425,7 @@ class _HistoryPageState extends State<HistoryPage>
           child: Text(
             title.toUpperCase(),
             style: GoogleFonts.inter(
-              fontSize: 10.0,
+              fontSize: 13,
               fontWeight: FontWeight.bold,
               color: color,
               letterSpacing: 1.0,
@@ -1581,16 +1480,14 @@ class _HistoryPageState extends State<HistoryPage>
                   style: GoogleFonts.plusJakartaSans(
                     fontWeight: FontWeight.bold,
                     fontSize: 16.0,
-                    color: isFuture
-                        ? AppColors.textDark.withAlpha(150)
-                        : AppColors.textDark,
+                    color: isFuture ? ink.withAlpha(150) : ink,
                   ),
                 ),
                 const SizedBox(height: 2.0),
                 Text(
                   dosage,
                   style: GoogleFonts.inter(
-                    fontSize: 12.0,
+                    fontSize: 13,
                     color: AppColors.textGrey,
                   ),
                 ),
@@ -1604,7 +1501,7 @@ class _HistoryPageState extends State<HistoryPage>
                 status,
                 style: GoogleFonts.inter(
                   fontWeight: FontWeight.bold,
-                  fontSize: 12.0,
+                  fontSize: 13,
                   color: color,
                 ),
               ),
@@ -1612,7 +1509,7 @@ class _HistoryPageState extends State<HistoryPage>
               Text(
                 time,
                 style: GoogleFonts.inter(
-                  fontSize: 11.0,
+                  fontSize: 13,
                   color: AppColors.textGrey,
                 ),
               ),

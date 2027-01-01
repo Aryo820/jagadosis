@@ -1,3 +1,4 @@
+import 'package:aplikasi/screens/schedule_style.dart';
 import 'package:aplikasi/database/preference_handler.dart';
 import 'package:aplikasi/models/user_profile_model.dart';
 import 'package:aplikasi/services/profile_service.dart';
@@ -19,7 +20,7 @@ class _DataDiriPageState extends State<DataDiriPage> {
   late TextEditingController _birthDateController;
   late TextEditingController _allergiesController;
 
-  final ProfileService _profileService = ProfileService();
+  late final ProfileService _profileService = ProfileService();
   bool _isSaving = false;
 
   String _selectedGender = '';
@@ -70,7 +71,7 @@ class _DataDiriPageState extends State<DataDiriPage> {
             colorScheme: const ColorScheme.light(
               primary: AppColors.medicalBlue,
               onPrimary: AppColors.surfaceWhite,
-              onSurface: AppColors.textDark,
+              onSurface: ink,
             ),
           ),
           child: child!,
@@ -110,7 +111,7 @@ class _DataDiriPageState extends State<DataDiriPage> {
             'Data diri berhasil diperbarui',
             style: GoogleFonts.inter(fontWeight: FontWeight.w600),
           ),
-          backgroundColor: AppColors.wellnessGreen,
+          backgroundColor: positive,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
@@ -144,13 +145,13 @@ class _DataDiriPageState extends State<DataDiriPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.backgroundBlue,
+      backgroundColor: sheet,
       appBar: AppBar(
         title: Text(
           'Data Diri',
           style: GoogleFonts.plusJakartaSans(
             fontWeight: FontWeight.bold,
-            color: AppColors.textDark,
+            color: ink,
           ),
         ),
         backgroundColor: AppColors.surfaceWhite,
@@ -158,14 +159,14 @@ class _DataDiriPageState extends State<DataDiriPage> {
         leading: IconButton(
           icon: const Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: AppColors.textDark,
+            color: ink,
             size: 20,
           ),
           onPressed: () => Navigator.pop(context),
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24.0),
+        padding: const EdgeInsets.all(16.0),
         child: Form(
           key: _formKey,
           child: Column(
@@ -176,7 +177,7 @@ class _DataDiriPageState extends State<DataDiriPage> {
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 16.0,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textDark,
+                  color: ink,
                 ),
               ),
               const SizedBox(height: 12.0),
@@ -199,11 +200,15 @@ class _DataDiriPageState extends State<DataDiriPage> {
                 child: Column(
                   children: [
                     // Nama Lengkap
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text('Nama Lengkap', style: heading(14)),
+                    ),
+                    const SizedBox(height: 8),
                     TextFormField(
                       controller: _nameController,
-                      style: GoogleFonts.inter(color: AppColors.textDark),
+                      style: GoogleFonts.inter(color: ink),
                       decoration: _buildInputDecoration(
-                        label: 'Nama Lengkap',
                         icon: Icons.person_outline_rounded,
                       ),
                       validator: (value) {
@@ -215,27 +220,35 @@ class _DataDiriPageState extends State<DataDiriPage> {
                     ),
                     const SizedBox(height: 16.0),
                     // Email (hanya baca / tidak bisa diubah)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text('Alamat Email', style: heading(14)),
+                    ),
+                    const SizedBox(height: 8),
                     TextFormField(
                       initialValue: PreferenceHandler.userEmail,
                       enabled: false,
-                      style: GoogleFonts.inter(
-                        color: AppColors.textGrey.withAlpha(150),
-                      ),
+                      readOnly: true,
+                      maxLines: null,
+                      style: GoogleFonts.inter(color: AppColors.textGrey),
                       decoration: _buildInputDecoration(
-                        label: 'Alamat Email',
                         icon: Icons.email_outlined,
                         helperText: 'Email tidak dapat diubah',
                       ),
                     ),
                     const SizedBox(height: 16.0),
                     // Tanggal Lahir
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text('Tanggal Lahir', style: heading(14)),
+                    ),
+                    const SizedBox(height: 8),
                     TextFormField(
                       controller: _birthDateController,
                       readOnly: true,
                       onTap: () => _selectBirthDate(context),
-                      style: GoogleFonts.inter(color: AppColors.textDark),
+                      style: GoogleFonts.inter(color: ink),
                       decoration: _buildInputDecoration(
-                        label: 'Tanggal Lahir',
                         icon: Icons.calendar_month_outlined,
                         suffixIcon: const Icon(
                           Icons.keyboard_arrow_down_rounded,
@@ -245,19 +258,23 @@ class _DataDiriPageState extends State<DataDiriPage> {
                     ),
                     const SizedBox(height: 16.0),
                     // Jenis Kelamin
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text('Jenis Kelamin', style: heading(14)),
+                    ),
+                    const SizedBox(height: 8),
                     DropdownButtonFormField<String>(
+                      isExpanded: true,
+                      icon: const Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        color: AppColors.textGrey,
+                      ),
                       initialValue: _selectedGender.isEmpty
                           ? null
                           : _selectedGender,
                       dropdownColor: AppColors.surfaceWhite,
-                      style: GoogleFonts.inter(
-                        color: AppColors.textDark,
-                        fontSize: 14,
-                      ),
-                      decoration: _buildInputDecoration(
-                        label: 'Jenis Kelamin',
-                        icon: Icons.wc_rounded,
-                      ),
+                      style: GoogleFonts.inter(color: ink, fontSize: 14),
+                      decoration: _buildInputDecoration(icon: Icons.wc_rounded),
                       items: _genders.map((gender) {
                         return DropdownMenuItem(
                           value: gender,
@@ -279,7 +296,7 @@ class _DataDiriPageState extends State<DataDiriPage> {
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 16.0,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textDark,
+                  color: ink,
                 ),
               ),
               const SizedBox(height: 12.0),
@@ -302,17 +319,23 @@ class _DataDiriPageState extends State<DataDiriPage> {
                 child: Column(
                   children: [
                     // Golongan Darah
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text('Golongan Darah', style: heading(14)),
+                    ),
+                    const SizedBox(height: 8),
                     DropdownButtonFormField<String>(
+                      isExpanded: true,
+                      icon: const Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        color: AppColors.textGrey,
+                      ),
                       initialValue: _selectedBloodType.isEmpty
                           ? null
                           : _selectedBloodType,
                       dropdownColor: AppColors.surfaceWhite,
-                      style: GoogleFonts.inter(
-                        color: AppColors.textDark,
-                        fontSize: 14,
-                      ),
+                      style: GoogleFonts.inter(color: ink, fontSize: 14),
                       decoration: _buildInputDecoration(
-                        label: 'Golongan Darah',
                         icon: Icons.bloodtype_outlined,
                       ),
                       items: _bloodTypes.map((blood) {
@@ -329,12 +352,19 @@ class _DataDiriPageState extends State<DataDiriPage> {
                     ),
                     const SizedBox(height: 16.0),
                     // Alergi Obat
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'Riwayat Alergi / Kondisi Medis',
+                        style: heading(14),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
                     TextFormField(
                       controller: _allergiesController,
                       maxLines: 3,
-                      style: GoogleFonts.inter(color: AppColors.textDark),
+                      style: GoogleFonts.inter(color: ink),
                       decoration: _buildInputDecoration(
-                        label: 'Riwayat Alergi / Kondisi Medis',
                         icon: Icons.warning_amber_rounded,
                         alignLabelWithHint: true,
                       ),
@@ -386,22 +416,20 @@ class _DataDiriPageState extends State<DataDiriPage> {
   }
 
   InputDecoration _buildInputDecoration({
-    required String label,
     required IconData icon,
     String? helperText,
     Widget? suffixIcon,
     bool alignLabelWithHint = false,
   }) {
     return InputDecoration(
-      labelText: label,
       helperText: helperText,
-      helperStyle: GoogleFonts.inter(color: AppColors.textGrey, fontSize: 11),
+      helperStyle: GoogleFonts.inter(color: AppColors.textGrey, fontSize: 13),
       alignLabelWithHint: alignLabelWithHint,
-      labelStyle: GoogleFonts.inter(color: AppColors.textGrey, fontSize: 14),
+
       prefixIcon: Icon(icon, color: AppColors.medicalBlue, size: 20),
       suffixIcon: suffixIcon,
       filled: true,
-      fillColor: AppColors.backgroundBlue.withAlpha(100),
+      fillColor: sheet.withAlpha(100),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
