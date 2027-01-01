@@ -310,16 +310,16 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
               width: 80,
               height: 80,
               decoration: BoxDecoration(
-                color: AppColors.primaryContainer,
+                color: AppColors.medicalBlue.withAlpha(20),
                 shape: BoxShape.circle,
               ),
               child: const Icon(
                 Icons.contact_phone_outlined,
                 color: AppColors.medicalBlue,
-                size: 40,
+                size: 44,
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
             Text(
               'Belum ada kontak darurat',
               textAlign: TextAlign.center,

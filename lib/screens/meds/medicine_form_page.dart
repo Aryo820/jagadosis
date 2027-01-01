@@ -656,6 +656,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
                 children: [
                   _buildLabel('Satuan'),
                   _buildDropdown(
+                    key: const ValueKey('unit-field'),
                     value: _selectedDosageUnit,
                     items: _dosageUnits,
 
@@ -679,7 +680,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Frekuensi
-        _groupLabel('Frekuensi'),
+        _buildLabel('Frekuensi'),
         _buildDropdown(
           value: _selectedFrequency,
           items: _frequencies,
@@ -693,7 +694,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
             }
           },
         ),
-        const SizedBox(height: 14), _groupLabel('Kapan obat diminum?'),
+        const SizedBox(height: 14), _buildLabel('Kapan obat diminum?'),
 
         _choiceRows(
           columns: 2,
@@ -711,7 +712,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
             );
           }).toList(),
         ),
-        const SizedBox(height: 14), _groupLabel('Pola jadwal'),
+        const SizedBox(height: 14), _buildLabel('Pola jadwal'),
 
         _choiceRows(
           columns: 3,
@@ -787,7 +788,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
           ),
         ],
         const Divider(height: 24, color: Color(0xFFE3E9F1)),
-        _groupLabel(
+        _buildLabel(
           _selectedFrequency == 'Sesuai Kebutuhan'
               ? 'Jam pengingat (opsional)'
               : 'Jam pengingat',
@@ -864,7 +865,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
     );
   }
 
-  Widget _groupLabel(String label) => Padding(
+  Widget _buildLabel(String label) => Padding(
     padding: const EdgeInsets.only(bottom: 6),
     child: Text(label, style: heading(15)),
   );
@@ -1084,7 +1085,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
               vertical: 14.0,
             ),
             decoration: BoxDecoration(
-              border: Border.all(color: AppColors.outlineVariant),
+              border: Border.all(color: fieldOutline),
               borderRadius: BorderRadius.circular(12.0),
             ),
             child: Row(
@@ -1297,30 +1298,18 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
     );
   }
 
-  Widget _buildLabel(String label) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8.0),
-      child: Text(
-        label,
-        style: GoogleFonts.inter(
-          fontSize: 13.0,
-          fontWeight: FontWeight.w600,
-          color: ink.withAlpha(200),
-        ),
-      ),
-    );
-  }
-
   /// Dropdown bergaya yang dipakai ulang untuk pemilih satuan maupun frekuensi.
   Widget _buildDropdown({
+    Key? key,
     required String value,
     required List<String> items,
     required ValueChanged<String?> onChanged,
   }) {
     return Container(
+      key: key,
       padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        border: Border.all(color: AppColors.outlineVariant),
+      foregroundDecoration: BoxDecoration(
+        border: Border.all(color: fieldOutline),
         borderRadius: BorderRadius.circular(12.0),
       ),
       child: DropdownButtonHideUnderline(
@@ -1358,11 +1347,11 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
       ),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12.0),
-        borderSide: const BorderSide(color: AppColors.outlineVariant),
+        borderSide: const BorderSide(color: fieldOutline),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12.0),
-        borderSide: const BorderSide(color: AppColors.outlineVariant),
+        borderSide: const BorderSide(color: fieldOutline),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12.0),

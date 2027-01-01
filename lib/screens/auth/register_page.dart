@@ -265,13 +265,13 @@ class _RegisterPageState extends State<RegisterPage> {
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12.0),
                                   borderSide: const BorderSide(
-                                    color: AppColors.outlineVariant,
+                                    color: fieldOutline,
                                   ),
                                 ),
                                 enabledBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12.0),
                                   borderSide: const BorderSide(
-                                    color: AppColors.outlineVariant,
+                                    color: fieldOutline,
                                   ),
                                 ),
                                 focusedBorder: OutlineInputBorder(
@@ -327,13 +327,13 @@ class _RegisterPageState extends State<RegisterPage> {
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12.0),
                                   borderSide: const BorderSide(
-                                    color: AppColors.outlineVariant,
+                                    color: fieldOutline,
                                   ),
                                 ),
                                 enabledBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12.0),
                                   borderSide: const BorderSide(
-                                    color: AppColors.outlineVariant,
+                                    color: fieldOutline,
                                   ),
                                 ),
                                 focusedBorder: OutlineInputBorder(
@@ -408,13 +408,13 @@ class _RegisterPageState extends State<RegisterPage> {
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12.0),
                                   borderSide: const BorderSide(
-                                    color: AppColors.outlineVariant,
+                                    color: fieldOutline,
                                   ),
                                 ),
                                 enabledBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12.0),
                                   borderSide: const BorderSide(
-                                    color: AppColors.outlineVariant,
+                                    color: fieldOutline,
                                   ),
                                 ),
                                 focusedBorder: OutlineInputBorder(
@@ -508,8 +508,11 @@ class _RegisterPageState extends State<RegisterPage> {
                                             ),
                                             child: const Text(
                                               'Syarat & Ketentuan',
+                                              textAlign: TextAlign.center,
                                               style: TextStyle(
-                                                fontSize: 13,
+                                                fontSize: 14,
+                                                height: 1.4,
+                                                letterSpacing: .15,
                                                 fontWeight: FontWeight.w600,
                                               ),
                                             ),
@@ -532,8 +535,11 @@ class _RegisterPageState extends State<RegisterPage> {
                                             ),
                                             child: const Text(
                                               'Kebijakan Privasi',
+                                              textAlign: TextAlign.center,
                                               style: TextStyle(
-                                                fontSize: 13,
+                                                fontSize: 14,
+                                                height: 1.4,
+                                                letterSpacing: .15,
                                                 fontWeight: FontWeight.w600,
                                               ),
                                             ),

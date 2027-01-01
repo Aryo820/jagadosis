@@ -657,7 +657,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     'Pengaturan notifikasi',
                     'Atur pengingat obat dan alarm',
                     Icons.notifications_active_outlined,
-                    positive,
+                    AppColors.medicalBlue,
                     onTap: () {
                       Navigator.push(
                         context,
@@ -824,15 +824,15 @@ class _ProfilePageState extends State<ProfilePage> {
         child: Row(
           children: [
             Container(
-              width: 44.0,
-              height: 44.0,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
-                color: accentColor.withAlpha(25),
+                color: accentColor.withAlpha(20),
                 shape: BoxShape.circle,
               ),
               child: Icon(icon, color: accentColor, size: 24.0),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

@@ -392,14 +392,15 @@ class _MedsPageState extends State<MedsPage> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              padding: const EdgeInsets.all(16.0),
+              width: 80,
+              height: 80,
               decoration: BoxDecoration(
                 color: AppColors.medicalBlue.withAlpha(20),
                 shape: BoxShape.circle,
               ),
               child: const Icon(
                 Icons.medical_services_outlined,
-                size: 64.0,
+                size: 44,
                 color: AppColors.medicalBlue,
               ),
             ),

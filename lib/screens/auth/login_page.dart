@@ -254,13 +254,13 @@ class _LoginPageState extends State<LoginPage> {
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12.0),
                                   borderSide: const BorderSide(
-                                    color: AppColors.outlineVariant,
+                                    color: fieldOutline,
                                   ),
                                 ),
                                 enabledBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12.0),
                                   borderSide: const BorderSide(
-                                    color: AppColors.outlineVariant,
+                                    color: fieldOutline,
                                   ),
                                 ),
                                 focusedBorder: OutlineInputBorder(
@@ -335,13 +335,13 @@ class _LoginPageState extends State<LoginPage> {
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12.0),
                                   borderSide: const BorderSide(
-                                    color: AppColors.outlineVariant,
+                                    color: fieldOutline,
                                   ),
                                 ),
                                 enabledBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12.0),
                                   borderSide: const BorderSide(
-                                    color: AppColors.outlineVariant,
+                                    color: fieldOutline,
                                   ),
                                 ),
                                 focusedBorder: OutlineInputBorder(

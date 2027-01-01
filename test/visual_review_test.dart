@@ -23,7 +23,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-// rtk proxy flutter test --dart-define=REVIEW=putaran4 test/visual_review_test.dart
+// rtk proxy flutter test --dart-define=REVIEW=putaran5 test/visual_review_test.dart
 // PNG memakai build/{Inter,PlusJakartaSans}.ttf; tes biasa bisa memakai Roboto SDK.
 const version = String.fromEnvironment('REVIEW');
 const frame = Key('review');
@@ -93,6 +93,21 @@ class CompleteLogs extends Logs {
         medicineName: 'Vitamin C',
         takenAt: today.subtract(Duration(days: i)),
         status: 'taken',
+      ),
+  ];
+}
+
+class MixedLogs extends Logs {
+  MixedLogs() : super(true);
+
+  @override
+  Future<List<HistoryModel>> getHistoriesByMonth(int year, int month) async => [
+    for (final (i, status) in ['taken', 'missed', 'missed'].indexed)
+      HistoryModel(
+        id: 'log$i',
+        medicineName: 'Vitamin C',
+        takenAt: today.add(Duration(hours: i)),
+        status: status,
       ),
   ];
 }
@@ -245,6 +260,34 @@ void main() {
       }
     }
   });
+  testWidgets('Status harian menghitung dosis terlewat, bukan semua catatan', (
+    t,
+  ) async {
+    await showPage(
+      t,
+      DashboardPage(
+        medicines: Medicines(false),
+        history: MixedLogs(),
+        now: () => today,
+      ),
+      320,
+    );
+    await t.tap(find.text('Riwayat'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Bulanan'));
+    await t.pumpAndSettle();
+    expect(find.text('2 dosis terlewat'), findsOneWidget);
+    expect(find.text('1/3 diminum'), findsOneWidget);
+    expect(
+      t.widget<Text>(find.text('Vitamin C').first).style!.fontSize,
+      greaterThanOrEqualTo(15),
+    );
+    expect(
+      t.widget<Text>(find.text('07:00')).style!.fontSize,
+      greaterThanOrEqualTo(15),
+    );
+    await checkLayout(t);
+  });
   testWidgets('Target satu hari tercapai, tujuh hari berikutnya', (t) async {
     await showPage(
       t,
@@ -355,6 +398,10 @@ void main() {
               expect(find.text('Kepatuhan hari ini'), findsNothing);
             }
             if (filled) {
+              expect(
+                t.widget<Text>(find.text('Sisa stok: 16')).style!.fontSize,
+                greaterThanOrEqualTo(15),
+              );
               expect(find.text('0 dari 2 dosis diminum'), findsOneWidget);
               expect(find.text('Tandai sudah diminum'), findsOneWidget);
             }
@@ -385,7 +432,11 @@ void main() {
           }
           if (label == 'Riwayat') {
             expect(find.byIcon(Icons.lock_outline_rounded), findsNothing);
-            expect(find.textContaining('Target berikutnya'), findsOneWidget);
+            expect(find.textContaining('Langkah Awal'), findsOneWidget);
+            expect(
+              t.getSize(find.byKey(const ValueKey('first-target'))).height,
+              lessThan(180),
+            );
             if (!filled) {
               expect(find.text('Kepatuhan'), findsNothing);
               expect(find.textContaining('Belum ada catatan'), findsOneWidget);
@@ -417,7 +468,7 @@ void main() {
               }
               if (filled) {
                 final status = t
-                    .widget<Text>(find.text('Tidak lengkap'))
+                    .widget<Text>(find.text('1 dosis terlewat'))
                     .style!
                     .color!;
                 checkContrast(
@@ -463,6 +514,17 @@ void main() {
         );
         await capturePage(t, entry.key);
         await checkLayout(t);
+        if (['Masuk', 'Daftar', 'Data', 'Edit', 'Tambah'].contains(entry.key)) {
+          final fields = t.widgetList<TextField>(find.byType(TextField));
+          expect(fields, isNotEmpty);
+          for (final field in fields) {
+            final line = field.decoration!.enabledBorder!.borderSide.color;
+            expect(
+              1.05 / (line.computeLuminance() + .05),
+              greaterThanOrEqualTo(3),
+            );
+          }
+        }
         if (entry.key == 'Data') {
           final hint = t.getTopLeft(
             find.text('Tulis alergi atau kondisi medis'),
@@ -484,6 +546,10 @@ void main() {
           expect(find.text('Pilih tanggal'), findsOneWidget);
         }
         if (entry.key == 'Edit' || entry.key == 'Tambah') {
+          final dose = t.getRect(find.byType(TextFormField).at(1));
+          final unit = t.getRect(find.byKey(const ValueKey('unit-field')));
+          expect(dose.top, closeTo(unit.top, .1));
+          expect(dose.bottom, closeTo(unit.bottom, .1));
           expect(find.text('08:00'), findsOneWidget);
           expect(t.getBottomRight(find.text('08:00')).dy, lessThan(844));
           if (entry.key == 'Edit') expect(find.text('20:00'), findsOneWidget);
@@ -509,6 +575,10 @@ void main() {
         }
         if (entry.key == 'Daftar') {
           for (final label in ['Syarat & Ketentuan', 'Kebijakan Privasi']) {
+            expect(
+              t.widget<Text>(find.text(label)).style!.fontSize,
+              greaterThanOrEqualTo(14),
+            );
             expect(find.textContaining(label), findsOneWidget);
             expect(
               t

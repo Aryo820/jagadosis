@@ -6,6 +6,7 @@ const ink = Color(0xFF132C49);
 const positive = Color(0xFF006B60);
 const sheet = Color(0xFFF4F7FC);
 const mutedInk = Color(0xFF53657A);
+const fieldOutline = Color(0xFF8193A9);
 const danger = Color(0xFFB3261E);
 const authSurface = BoxDecoration(
   color: Colors.white,

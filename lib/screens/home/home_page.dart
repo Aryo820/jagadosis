@@ -854,7 +854,7 @@ class _HomePageState extends State<HomePage> {
                 _buildCardMetaPill(
                   medicine.isOutOfStock
                       ? 'Stok habis'
-                      : 'Sisa ${medicine.stock}',
+                      : 'Sisa stok: ${medicine.stock}',
                 ),
               if (remainingDays != null)
                 _buildCardMetaPill('Sisa $remainingDays hari'),
@@ -900,7 +900,7 @@ class _HomePageState extends State<HomePage> {
       child: Text(
         text,
         style: GoogleFonts.inter(
-          fontSize: 13,
+          fontSize: 15,
           fontWeight: FontWeight.w600,
           color: AppColors.surfaceWhite,
         ),
