@@ -481,14 +481,15 @@ class _HomePageState extends State<HomePage> {
                   const SizedBox(height: 16),
                   _buildLowStockBanner(),
                 ],
-                const SizedBox(height: 24),
-                AdherencePanel(
-                  label: 'Kepatuhan hari ini',
-                  percent: _adherencePercent,
-                  total: _total,
-                  taken: _taken,
-                  empty: 'Belum ada jadwal',
-                ),
+                if (_total > 0) ...[
+                  const SizedBox(height: 16),
+                  AdherencePanel(
+                    label: 'Kepatuhan hari ini',
+                    percent: _adherencePercent,
+                    total: _total,
+                    taken: _taken,
+                  ),
+                ],
                 const SizedBox(height: 12),
                 _buildStreakBanner(),
               ],
@@ -529,7 +530,7 @@ class _HomePageState extends State<HomePage> {
           ),
           const SizedBox(height: 6.0),
           Text(
-            'Tambahkan obat di tab Obat untuk melihat jadwal minum hari ini.',
+            'Buka tab Obat untuk mengatur waktu minum.',
             textAlign: TextAlign.center,
             style: GoogleFonts.inter(fontSize: 13, color: AppColors.textGrey),
           ),

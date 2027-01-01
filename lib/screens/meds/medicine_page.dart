@@ -447,12 +447,14 @@ class _MedsPageState extends State<MedsPage> {
         children: [
           Icon(icon, size: 12.0, color: color),
           const SizedBox(width: 4.0),
-          Text(
-            label,
-            style: GoogleFonts.inter(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: color,
+          Flexible(
+            child: Text(
+              label,
+              style: GoogleFonts.inter(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: color,
+              ),
             ),
           ),
         ],
@@ -525,7 +527,9 @@ class _MedsPageState extends State<MedsPage> {
         );
       } else {
         final days = medicine.estimatedDaysLeft;
-        final suffix = (days != null && days > 0) ? ' (~$days hari)' : '';
+        final suffix = (days != null && days > 0)
+            ? ' · sekitar $days hari'
+            : '';
         badges.add(
           _buildInfoBadge(
             icon: Icons.inventory_2_outlined,
@@ -608,7 +612,7 @@ class _MedsPageState extends State<MedsPage> {
                   Text(
                     dosage,
                     style: GoogleFonts.inter(
-                      fontSize: 13.0,
+                      fontSize: 15,
                       fontWeight: FontWeight.w600,
                       color: ink.withAlpha(isExpired ? 140 : 200),
                     ),
@@ -617,7 +621,8 @@ class _MedsPageState extends State<MedsPage> {
                   Text(
                     instructions,
                     style: GoogleFonts.inter(
-                      fontSize: 13,
+                      fontSize: 14,
+                      height: 1.4,
                       color: AppColors.textGrey,
                     ),
                   ),

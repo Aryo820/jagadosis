@@ -7,6 +7,23 @@ const positive = Color(0xFF006B60);
 const sheet = Color(0xFFF4F7FC);
 const mutedInk = Color(0xFF53657A);
 const danger = Color(0xFFB3261E);
+const authSurface = BoxDecoration(
+  color: Colors.white,
+  borderRadius: BorderRadius.all(Radius.circular(20)),
+);
+const settingsDivider = Divider(
+  height: 1,
+  indent: 68,
+  endIndent: 16,
+  color: Color(0xFFE3E9F1),
+);
+
+// Titik pemenggalan ini hanya untuk tampilan, bukan nilai profil atau pembaca layar.
+String wrapEmail(String address) {
+  final at = address.indexOf('@');
+  if (at < 0) return address;
+  return '${address.substring(0, at).replaceAll('.', '.\u200b')}@\u200b${address.substring(at + 1)}';
+}
 
 // Nilai lama tetap dipakai saat menyimpan dan mencocokkan pilihan.
 String medicineLabel(String value) => switch (value) {
@@ -46,13 +63,11 @@ class AdherencePanel extends StatelessWidget {
     required this.percent,
     required this.total,
     required this.taken,
-    required this.empty,
   });
   final String label;
   final int percent;
   final int total;
   final int taken;
-  final String empty;
 
   @override
   Widget build(BuildContext context) {
@@ -72,7 +87,7 @@ class AdherencePanel extends StatelessWidget {
                 Text(label, style: heading(16)),
                 const SizedBox(height: 5),
                 Text(
-                  total == 0 ? empty : '$taken dari $total dosis diminum',
+                  '$taken dari $total dosis diminum',
                   style: GoogleFonts.inter(
                     fontSize: 14,
                     color: AppColors.textGrey,
@@ -82,30 +97,23 @@ class AdherencePanel extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          if (total > 0)
-            SizedBox.square(
-              dimension: 64,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Positioned.fill(
-                    child: CircularProgressIndicator(
-                      value: percent / 100,
-                      strokeWidth: 5,
-                      color: color,
-                      backgroundColor: sheet,
-                    ),
+          SizedBox.square(
+            dimension: 64,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Positioned.fill(
+                  child: CircularProgressIndicator(
+                    value: percent / 100,
+                    strokeWidth: 5,
+                    color: color,
+                    backgroundColor: sheet,
                   ),
-                  Text('$percent%', style: clockStyle(16, color: color)),
-                ],
-              ),
-            )
-          else
-            const Icon(
-              Icons.event_note_outlined,
-              color: AppColors.textGrey,
-              size: 28,
+                ),
+                Text('$percent%', style: clockStyle(16, color: color)),
+              ],
             ),
+          ),
         ],
       ),
     );

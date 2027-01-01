@@ -209,20 +209,8 @@ class _RegisterPageState extends State<RegisterPage> {
                     // Kartu formulir registrasi
                     Container(
                       width: double.infinity,
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceWhite,
-                        borderRadius: BorderRadius.circular(16.0),
-                        border: Border.all(
-                          color: AppColors.outlineVariant.withAlpha(128),
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withAlpha(10),
-                            blurRadius: 24.0,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
+                      decoration: authSurface,
+
                       padding: const EdgeInsets.all(16.0),
                       child: Form(
                         key: _formKey,
@@ -449,7 +437,7 @@ class _RegisterPageState extends State<RegisterPage> {
                               },
                             ),
 
-                            const SizedBox(height: 16.0),
+                            const SizedBox(height: 10),
 
                             // Persetujuan kebijakan privasi
                             Row(
@@ -473,10 +461,10 @@ class _RegisterPageState extends State<RegisterPage> {
                                     ),
                                   ),
                                 ),
-                                const SizedBox(width: 4),
+
                                 Expanded(
                                   child: Text(
-                                    'Saya telah membaca dan menyetujui kedua dokumen berikut:',
+                                    'Saya telah membaca dan menyetujui:',
                                     style: GoogleFonts.inter(
                                       fontSize: 14,
                                       color: AppColors.textGrey,
@@ -487,42 +475,54 @@ class _RegisterPageState extends State<RegisterPage> {
                               ],
                             ),
 
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: TextButton(
-                                    style: TextButton.styleFrom(
-                                      minimumSize: const Size(44, 48),
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 4,
+                            Padding(
+                              padding: const EdgeInsets.only(left: 44),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: TextButton(
+                                      style: TextButton.styleFrom(
+                                        minimumSize: const Size(44, 44),
+                                        alignment: Alignment.centerLeft,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 0,
+                                        ),
+                                      ),
+                                      onPressed: () => context.push(
+                                        const TermsAndConditionsPage(),
+                                      ),
+                                      child: const Text(
+                                        'Syarat & Ketentuan',
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                        ),
                                       ),
                                     ),
-                                    onPressed: () => context.push(
-                                      const TermsAndConditionsPage(),
-                                    ),
-                                    child: const Text(
-                                      'Syarat & Ketentuan',
-                                      textAlign: TextAlign.center,
-                                    ),
                                   ),
-                                ),
-                                Expanded(
-                                  child: TextButton(
-                                    style: TextButton.styleFrom(
-                                      minimumSize: const Size(44, 48),
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 4,
+                                  Expanded(
+                                    child: TextButton(
+                                      style: TextButton.styleFrom(
+                                        minimumSize: const Size(44, 44),
+                                        alignment: Alignment.centerLeft,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 0,
+                                        ),
+                                      ),
+                                      onPressed: () => context.push(
+                                        const PrivacyPolicyPage(),
+                                      ),
+                                      child: const Text(
+                                        'Kebijakan Privasi',
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                        ),
                                       ),
                                     ),
-                                    onPressed: () =>
-                                        context.push(const PrivacyPolicyPage()),
-                                    child: const Text(
-                                      'Kebijakan Privasi',
-                                      textAlign: TextAlign.center,
-                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                             const SizedBox(height: 12),
 

@@ -180,9 +180,9 @@ sequenceDiagram
 
 ## Tinjauan visual
 
-Putaran 1 (Arif/Sari/Direktur): keseluruhan 7,7/7,5/7,8 (rata-rata 23/3); terendah Riwayat 7,0, diikuti Tambah obat 21,2/3 dan Data diri 7,1. Putaran 2 belum dinilai.
+Putaran 1 (Arif/Sari/Direktur): keseluruhan 7,7/7,5/7,8 (rata-rata 23/3); terendah Riwayat 7,0. Putaran 2: 8,1/8,2/8,3 (rata-rata 8,20), semua halaman naik; terendah Riwayat 7,43. Putaran 3 belum dinilai.
 
-`lib/screens/schedule_style.dart` mengatur gaya lokal dan jumlah dosis diminum dari hitungan asli. `test/visual_review_test.dart` memakai repositori tiruan, jam tetap dan preferensi sintetis. Untuk PNG 780 px, siapkan `build/Inter.ttf` dan `build/PlusJakartaSans.ttf`, lalu `rtk proxy flutter test --dart-define=REVIEW=putaran2 test/visual_review_test.dart`. Hasil lokal di `build/review/`, bukan untuk commit.
+Ringkasan kepatuhan hanya tampil jika ada dosis atau catatan, termasuk saat hasilnya 0%. Jumlah per bulan di kalender tahunan menghitung catatan, bukan hari. `test/visual_review_test.dart` memakai repositori tiruan, jam tetap dan preferensi sintetis. Untuk PNG 780 px, siapkan `build/Inter.ttf` dan `build/PlusJakartaSans.ttf`, lalu `rtk proxy flutter test --dart-define=REVIEW=putaran3 test/visual_review_test.dart`. Hasil lokal di `build/review/`, bukan untuk commit.
 
 ## Perintah umum
 
@@ -231,3 +231,4 @@ firebase deploy --only firestore:rules   # deploy rules
 | 2026-12-26 | Hapus kewajiban verifikasi email untuk pengguna login: hapus `utils/email_verification_guard.dart`, banner & guard di `home_page.dart`/`medicine_page.dart`/`profile_page.dart`, method verifikasi di `auth_service.dart`, longgarkan `firestore.rules` (sudah di-deploy ke `jagadosis-cfc6e`), sederhanakan pesan daftar (`register_page.dart`) & error simpan obat (`medicine_form_page.dart`), PRD disinkronkan; `flutter analyze` bersih, 52 test lulus |
 | 2027-01-01 | Rancangan 1 putaran 1: 11 halaman dan navigasi di `lib/screens`, uji 320/360/390/430 di `test/visual_review_test.dart` serta `test/medicine_form_widget_test.dart`. 101 tes lulus. |
 | 2027-01-01 | Putaran 2: perbaiki kontras, ringkasan dosis, jam 24 jam, pilihan jadwal, email baca-saja, kontak, bantuan dan label di `lib/screens`. Uji regresi di `test/`, 19 PNG lokal. |
+| 2027-01-01 | Putaran 3: kalender dan target Riwayat, aturan pakai, keadaan kosong, profil, autentikasi dan bantuan di `lib/screens`. 102 tes lulus, analisis bersih, 19 PNG sintetis lokal. |

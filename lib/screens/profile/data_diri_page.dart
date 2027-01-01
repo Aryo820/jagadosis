@@ -361,15 +361,28 @@ class _DataDiriPageState extends State<DataDiriPage> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    TextFormField(
-                      controller: _allergiesController,
-                      maxLines: 3,
-                      style: GoogleFonts.inter(color: ink),
-                      decoration: _buildInputDecoration(
-                        icon: Icons.warning_amber_rounded,
-                        hint: 'Tulis alergi atau kondisi medis',
-                        alignLabelWithHint: true,
-                      ),
+                    Stack(
+                      children: [
+                        TextFormField(
+                          controller: _allergiesController,
+                          maxLines: 3,
+                          style: GoogleFonts.inter(color: ink),
+                          decoration: _buildInputDecoration(
+                            hint: 'Tulis alergi atau kondisi medis',
+                          ),
+                        ),
+                        const Positioned(
+                          left: 14,
+                          top: 14,
+                          child: IgnorePointer(
+                            child: Icon(
+                              Icons.warning_amber_rounded,
+                              color: AppColors.medicalBlue,
+                              size: 20,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -418,11 +431,7 @@ class _DataDiriPageState extends State<DataDiriPage> {
   }
 
   Widget _email(String address) {
-    // Titik pemenggalan hanya untuk tampilan, bukan nilai profil atau pembaca layar.
-    final display = address.replaceAllMapped(
-      RegExp(r'[.@]'),
-      (match) => '${match[0]}\u200b',
-    );
+    final display = wrapEmail(address);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(14),
@@ -458,23 +467,22 @@ class _DataDiriPageState extends State<DataDiriPage> {
   }
 
   InputDecoration _buildInputDecoration({
-    required IconData icon,
+    IconData? icon,
     String? hint,
     Widget? suffixIcon,
-    bool alignLabelWithHint = false,
   }) {
     return InputDecoration(
       hintText: hint,
       hintMaxLines: 2,
       hintStyle: GoogleFonts.inter(color: mutedInk, fontSize: 14),
 
-      alignLabelWithHint: alignLabelWithHint,
-
-      prefixIcon: Icon(icon, color: AppColors.medicalBlue, size: 20),
+      prefixIcon: icon == null
+          ? null
+          : Icon(icon, color: AppColors.medicalBlue, size: 20),
       suffixIcon: suffixIcon,
       filled: true,
       fillColor: sheet.withAlpha(100),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      contentPadding: EdgeInsets.fromLTRB(icon == null ? 48 : 16, 12, 16, 12),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide(color: AppColors.outlineVariant.withAlpha(100)),

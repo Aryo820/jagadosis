@@ -23,7 +23,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-// rtk proxy flutter test --dart-define=REVIEW=putaran2 test/visual_review_test.dart
+// rtk proxy flutter test --dart-define=REVIEW=putaran3 test/visual_review_test.dart
 // PNG memakai build/{Inter,PlusJakartaSans}.ttf; tes biasa bisa memakai Roboto SDK.
 const version = String.fromEnvironment('REVIEW');
 const frame = Key('review');
@@ -51,8 +51,9 @@ class Medicines extends Fake implements MedicineRepository {
 }
 
 class Logs extends Fake implements HistoryRepository {
-  Logs(this.populated);
+  Logs(this.populated, {this.status = 'missed'});
   final bool populated;
+  final String status;
   @override
   Future<List<HistoryModel>> getHistoriesByDate(DateTime date) async =>
       populated
@@ -61,7 +62,7 @@ class Logs extends Fake implements HistoryRepository {
             id: 'log',
             medicineName: 'Vitamin C',
             takenAt: today,
-            status: 'missed',
+            status: status,
           ),
         ]
       : [];
@@ -218,6 +219,32 @@ void main() {
       }
     }
   });
+  testWidgets('Target satu hari tercapai, tujuh hari berikutnya', (t) async {
+    await showPage(
+      t,
+      DashboardPage(
+        medicines: Medicines(false),
+        history: Logs(true, status: 'taken'),
+        now: () => today,
+      ),
+      320,
+    );
+    await t.tap(find.text('Riwayat'));
+    await t.pumpAndSettle();
+    expect(find.text('100%'), findsOneWidget);
+    await t.ensureVisible(find.text('1 hari').first);
+    await t.pumpAndSettle();
+    expect(
+      find.bySemanticsLabel('Langkah Awal, 1 hari. Tercapai'),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel('Minggu Semangat, 7 hari. Target berikutnya'),
+      findsOneWidget,
+    );
+    expect(find.text('Minggu Semangat · 7 hari'), findsOneWidget);
+    await checkLayout(t);
+  });
   for (final width
       in version.isEmpty ? [320.0, 360.0, 390.0, 430.0] : [390.0]) {
     testWidgets('Gagal memuat $width', (t) async {
@@ -259,6 +286,10 @@ void main() {
             );
             expect(tabs.toSet(), hasLength(1));
             expect(find.textContaining('Meds'), findsNothing);
+            if (!filled) {
+              expect(find.textContaining('tab Obat'), findsOneWidget);
+              expect(find.text('Kepatuhan hari ini'), findsNothing);
+            }
             if (filled) {
               expect(find.text('0 dari 2 dosis diminum'), findsOneWidget);
               expect(find.text('Tandai sudah diminum'), findsOneWidget);
@@ -287,6 +318,12 @@ void main() {
             expect(find.text('0%'), filled ? findsOneWidget : findsNothing);
           }
           if (label == 'Riwayat') {
+            expect(find.byIcon(Icons.lock_outline_rounded), findsNothing);
+            expect(find.textContaining('Target berikutnya'), findsOneWidget);
+            if (!filled) {
+              expect(find.text('Kepatuhan'), findsNothing);
+              expect(find.textContaining('Belum ada catatan'), findsOneWidget);
+            }
             for (final mode in ['Bulanan', 'Tahunan']) {
               await t.tap(find.text(mode));
               await t.pumpAndSettle();
@@ -296,6 +333,15 @@ void main() {
                 find.text(mode == 'Bulanan' ? '21' : 'Feb').first,
               );
               checkContrast(future.style!.color!, const Color(0xFFF4F7FC));
+              if (filled && mode == 'Tahunan') {
+                expect(
+                  find.descendant(
+                    of: find.byType(GridView),
+                    matching: find.text('1 catatan'),
+                  ),
+                  findsOneWidget,
+                );
+              }
               if (filled) {
                 final status = t
                     .widget<Text>(find.text('Tidak lengkap'))
@@ -345,6 +391,13 @@ void main() {
         await capturePage(t, entry.key);
         await checkLayout(t);
         if (entry.key == 'Data') {
+          final hint = t.getTopLeft(
+            find.text('Tulis alergi atau kondisi medis'),
+          );
+          expect(
+            t.getTopLeft(find.byIcon(Icons.warning_amber_rounded)).dy,
+            closeTo(hint.dy, 5),
+          );
           expect(find.text('Riwayat alergi / kondisi medis'), findsOneWidget);
           final address = find.byKey(const Key('profile-email'));
           final text = t.widget<Text>(address);
@@ -360,11 +413,17 @@ void main() {
         if (entry.key == 'Edit' || entry.key == 'Tambah') {
           expect(find.text('08:00'), findsOneWidget);
           if (entry.key == 'Edit') expect(find.text('20:00'), findsOneWidget);
+          final chevrons = find.byIcon(Icons.keyboard_arrow_down_rounded);
+          expect(
+            t.getCenter(chevrons.first).dx,
+            closeTo(t.getCenter(chevrons.at(1)).dx, 1),
+          );
+          expect(find.text('Kapan obat diminum?'), findsOneWidget);
           final first = t.getRect(find.text('Sebelum makan'));
           final second = t.getRect(find.text('Sesudah makan'));
           expect(first.center.dy, closeTo(second.center.dy, 1));
           expect(
-            t.getCenter(find.text('Tiap X hari')).dy,
+            t.getCenter(find.text('Atur jeda')).dy,
             closeTo(t.getCenter(find.text('Setiap hari')).dy, 1),
           );
         }
@@ -403,8 +462,16 @@ void main() {
           await t.tap(find.byType(ExpansionTile).first);
           await t.pumpAndSettle();
           expect(find.textContaining('Buka tab'), findsOneWidget);
+          expect(
+            t.getTopLeft(find.text('1.')).dx,
+            lessThan(t.getTopLeft(find.textContaining('Buka tab')).dx),
+          );
           expect(find.textContaining('v1.0.0'), findsNothing);
           await capturePage(t, 'Bantuan-terbuka');
+        }
+        if (entry.key == 'Masuk') {
+          expect(find.text('••••••••'), findsNothing);
+          expect(find.text('Masukkan kata sandi'), findsOneWidget);
         }
         if (entry.key == 'Notifikasi') {
           final menu = find.byType(DropdownButton<int>);

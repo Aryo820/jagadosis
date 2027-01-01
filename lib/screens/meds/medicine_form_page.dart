@@ -645,7 +645,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
         _buildDropdown(
           value: _selectedDosageUnit,
           items: _dosageUnits,
-          horizontalPadding: 12.0,
+
           onChanged: (newValue) {
             if (newValue != null) {
               setState(() => _selectedDosageUnit = newValue);
@@ -661,11 +661,11 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Frekuensi
-        _buildLabel('Frekuensi'),
+        _groupLabel('Frekuensi'),
         _buildDropdown(
           value: _selectedFrequency,
           items: _frequencies,
-          horizontalPadding: 16.0,
+
           onChanged: (newValue) {
             if (newValue != null) {
               setState(() {
@@ -675,10 +675,8 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
             }
           },
         ),
-        const SizedBox(height: 16.0),
+        const SizedBox(height: 20), _groupLabel('Kapan obat diminum?'),
 
-        // Hubungan dengan Makanan
-        _buildLabel('Hubungan dengan makanan'),
         _choiceRows(
           columns: 2,
           children: _foodRelations.map((relation) {
@@ -695,10 +693,8 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
             );
           }).toList(),
         ),
-        const SizedBox(height: 16.0),
+        const SizedBox(height: 22), _groupLabel('Pola jadwal'),
 
-        // Pola Jadwal (Fleksibel)
-        _buildLabel('Pola jadwal'),
         _choiceRows(
           columns: 3,
 
@@ -708,10 +704,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
               'Hari tertentu',
               MedicineModel.scheduleSpecificDays,
             ),
-            _buildScheduleTypeChip(
-              'Tiap X hari',
-              MedicineModel.scheduleInterval,
-            ),
+            _buildScheduleTypeChip('Atur jeda', MedicineModel.scheduleInterval),
           ],
         ),
         if (_scheduleType == MedicineModel.scheduleSpecificDays) ...[
@@ -775,14 +768,13 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
             },
           ),
         ],
-        const SizedBox(height: 16.0),
-
-        // Waktu Konsumsi (Alarm)
-        _buildLabel(
+        const Divider(height: 36, color: Color(0xFFE3E9F1)),
+        _groupLabel(
           _selectedFrequency == 'Sesuai Kebutuhan'
-              ? 'Waktu konsumsi (opsional)'
-              : 'Waktu konsumsi (alarm)',
+              ? 'Jam pengingat (opsional)'
+              : 'Jam pengingat',
         ),
+
         Column(
           children: List.generate(_selectedTimes.length, (index) {
             final timeStr = MaterialLocalizations.of(context).formatTimeOfDay(
@@ -806,11 +798,11 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
                 child: Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 16.0,
-                    vertical: 14.0,
+                    horizontal: 12,
+                    vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    border: Border.all(color: AppColors.outlineVariant),
+                    color: sheet,
                     borderRadius: BorderRadius.circular(12.0),
                   ),
                   child: Wrap(
@@ -825,13 +817,13 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
                           Text(
                             _selectedFrequency == 'Sesuai Kebutuhan'
                                 ? 'Waktu'
-                                : 'Alarm ke-${index + 1}',
+                                : 'Alarm ${index + 1}',
                             style: GoogleFonts.inter(
                               fontSize: 13,
                               color: AppColors.textGrey,
                             ),
                           ),
-                          Text(timeStr, style: clockStyle(20, color: ink)),
+                          Text(timeStr, style: clockStyle(22, color: ink)),
                         ],
                       ),
 
@@ -839,7 +831,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
                         'Ubah waktu',
                         style: GoogleFonts.inter(
                           color: AppColors.medicalBlue,
-                          fontSize: 13.0,
+                          fontSize: 14,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -854,6 +846,10 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
     );
   }
 
+  Widget _groupLabel(String label) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Text(label, style: heading(15)),
+  );
   Widget _choiceRows({required int columns, required List<Widget> children}) {
     return Column(
       spacing: 8,
@@ -882,12 +878,12 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
       selected: selected,
       button: true,
       child: Material(
-        color: selected ? const Color(0xFFE4EFFF) : Colors.white,
+        color: selected ? const Color(0xFFE4EFFF) : sheet,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(10),
-          side: BorderSide(
-            color: selected ? _selectedColor : AppColors.outlineVariant,
-          ),
+          side: selected
+              ? BorderSide(color: _selectedColor, width: 1.5)
+              : BorderSide.none,
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -1196,7 +1192,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
             ],
           ),
           const SizedBox(height: 14.0),
-          _buildLabel('Ingatkan saat stok ≤'),
+          _buildLabel('Ingatkan pada stok ini atau kurang'),
           TextFormField(
             controller: _refillThresholdController,
             keyboardType: TextInputType.number,
@@ -1310,10 +1306,9 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
     required String value,
     required List<String> items,
     required ValueChanged<String?> onChanged,
-    required double horizontalPadding,
   }) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         border: Border.all(color: AppColors.outlineVariant),
         borderRadius: BorderRadius.circular(12.0),

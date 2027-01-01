@@ -432,12 +432,16 @@ class _ProfilePageState extends State<ProfilePage> {
                     ),
                   ),
                   const SizedBox(height: 4.0),
-                  Text(
-                    PreferenceHandler.userEmail,
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.inter(
-                      fontSize: 14.0,
-                      color: AppColors.textGrey,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    child: Text(
+                      wrapEmail(PreferenceHandler.userEmail),
+                      semanticsLabel: PreferenceHandler.userEmail,
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.inter(
+                        fontSize: 14.0,
+                        color: AppColors.textGrey,
+                      ),
                     ),
                   ),
                   if (PreferenceHandler.userGender.isNotEmpty ||
@@ -647,12 +651,8 @@ class _ProfilePageState extends State<ProfilePage> {
                       }
                     },
                   ),
-                  const Divider(
-                    height: 1,
-                    indent: 68,
-                    endIndent: 16,
-                    color: sheet,
-                  ),
+                  settingsDivider,
+
                   _buildSettingCard(
                     'Pengaturan notifikasi',
                     'Atur pengingat obat dan alarm',
@@ -668,12 +668,8 @@ class _ProfilePageState extends State<ProfilePage> {
                       );
                     },
                   ),
-                  const Divider(
-                    height: 1,
-                    indent: 68,
-                    endIndent: 16,
-                    color: sheet,
-                  ),
+                  settingsDivider,
+
                   _buildSettingCard(
                     'Kontak darurat',
                     'Nomor penting dan dokter keluarga',
@@ -688,12 +684,8 @@ class _ProfilePageState extends State<ProfilePage> {
                       );
                     },
                   ),
-                  const Divider(
-                    height: 1,
-                    indent: 68,
-                    endIndent: 16,
-                    color: sheet,
-                  ),
+                  settingsDivider,
+
                   _buildSettingCard(
                     'Pusat bantuan',
                     'FAQ dan panduan penggunaan aplikasi',
@@ -840,7 +832,7 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
               child: Icon(icon, color: accentColor, size: 24.0),
             ),
-            const SizedBox(width: 16.0),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

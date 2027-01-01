@@ -256,15 +256,16 @@ class _HistoryPageState extends State<HistoryPage>
               LoadFailure(_loadHistory)
             else ...[
               FadeTransition(opacity: _fadeAnim, child: _buildDataSection()),
-              const SizedBox(height: 8),
-              AdherencePanel(
-                label: 'Kepatuhan',
-                percent: _weeklyAdherence,
-                total: _histories.length,
-                taken: _taken,
-                empty: 'Belum ada catatan',
-              ),
-              const SizedBox(height: 12),
+              if (_histories.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                AdherencePanel(
+                  label: 'Kepatuhan',
+                  percent: _weeklyAdherence,
+                  total: _histories.length,
+                  taken: _taken,
+                ),
+              ],
+              const SizedBox(height: 16),
               _buildStreakCard(),
             ],
           ],
@@ -386,30 +387,39 @@ class _HistoryPageState extends State<HistoryPage>
           ],
         ),
         const SizedBox(height: 8.0),
-        Row(
-          children: _getWeekDays().map((date) {
-            final isSameDay =
-                date.year == _selectedDate.year &&
-                date.month == _selectedDate.month &&
-                date.day == _selectedDate.day;
-            return Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () {
-                  setState(() {
-                    _selectedDate = date;
-                  });
-                  _loadHistory();
-                },
-                child: _buildCalendarDay(
-                  _getDayName(date.weekday),
-                  date.day.toString(),
-                  isActive: isSameDay,
-                  isFuture: date.isAfter(_now()),
-                ),
-              ),
-            );
-          }).toList(),
+        DecoratedBox(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.all(Radius.circular(14)),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              children: _getWeekDays().map((date) {
+                final isSameDay =
+                    date.year == _selectedDate.year &&
+                    date.month == _selectedDate.month &&
+                    date.day == _selectedDate.day;
+                return Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      setState(() {
+                        _selectedDate = date;
+                      });
+                      _loadHistory();
+                    },
+                    child: _buildCalendarDay(
+                      _getDayName(date.weekday),
+                      date.day.toString(),
+                      isActive: isSameDay,
+                      isFuture: date.isAfter(_now()),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
         ),
       ],
     );
@@ -618,18 +628,10 @@ class _HistoryPageState extends State<HistoryPage>
     final now = _now();
 
     return Container(
-      padding: const EdgeInsets.all(16.0),
+      padding: const EdgeInsets.fromLTRB(10, 4, 10, 12),
       decoration: BoxDecoration(
         color: AppColors.surfaceWhite,
         borderRadius: BorderRadius.circular(16.0),
-        border: Border.all(color: AppColors.outlineVariant.withAlpha(50)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withAlpha(8),
-            blurRadius: 12.0,
-            offset: const Offset(0, 4),
-          ),
-        ],
       ),
       child: Column(
         children: [
@@ -669,15 +671,14 @@ class _HistoryPageState extends State<HistoryPage>
           ),
           const SizedBox(height: 12.0),
 
-          // Grid 12 bulan (4 kolom x 3 baris)
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 4,
-              crossAxisSpacing: 10.0,
-              mainAxisSpacing: 10.0,
-              mainAxisExtent: 60,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: MediaQuery.sizeOf(context).width < 360 ? 3 : 4,
+              crossAxisSpacing: 4,
+              mainAxisSpacing: 4,
+              mainAxisExtent: 72,
             ),
             itemCount: 12,
             itemBuilder: (context, index) {
@@ -698,6 +699,7 @@ class _HistoryPageState extends State<HistoryPage>
                   .length;
 
               return GestureDetector(
+                behavior: HitTestBehavior.opaque,
                 onTap: () {
                   setState(() {
                     _displayedMonth = DateTime(_displayedYear, month);
@@ -709,15 +711,9 @@ class _HistoryPageState extends State<HistoryPage>
                   duration: const Duration(milliseconds: 200),
                   decoration: BoxDecoration(
                     color: isCurrentMonth
-                        ? AppColors.medicalBlue.withAlpha(20)
-                        : sheet,
-                    borderRadius: BorderRadius.circular(12.0),
-                    border: Border.all(
-                      color: isCurrentMonth
-                          ? AppColors.medicalBlue
-                          : AppColors.outlineVariant.withAlpha(60),
-                      width: isCurrentMonth ? 1.5 : 1.0,
-                    ),
+                        ? const Color(0xFFE8F1FD)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -736,14 +732,15 @@ class _HistoryPageState extends State<HistoryPage>
                               : ink,
                         ),
                       ),
-                      if (monthLogCount > 0) ...[
+                      if (!_isLoading && !_failed && monthLogCount > 0) ...[
                         const SizedBox(height: 2.0),
                         Text(
-                          '$monthLogCount',
+                          '$monthLogCount catatan',
+                          textAlign: TextAlign.center,
                           style: GoogleFonts.inter(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: positive,
+                            color: AppColors.textGrey,
                           ),
                         ),
                       ],
@@ -812,7 +809,7 @@ class _HistoryPageState extends State<HistoryPage>
             ),
             const SizedBox(height: 8.0),
             ...morningLogs.map((log) => _buildHistoryCard(log)),
-            const SizedBox(height: 16.0),
+            const SizedBox(height: 4),
           ],
           if (afternoonLogs.isNotEmpty) ...[
             _buildTimeGroupHeader(
@@ -822,7 +819,7 @@ class _HistoryPageState extends State<HistoryPage>
             ),
             const SizedBox(height: 8.0),
             ...afternoonLogs.map((log) => _buildHistoryCard(log)),
-            const SizedBox(height: 16.0),
+            const SizedBox(height: 4),
           ],
           if (nightLogs.isNotEmpty) ...[
             _buildTimeGroupHeader(
@@ -832,7 +829,7 @@ class _HistoryPageState extends State<HistoryPage>
             ),
             const SizedBox(height: 8.0),
             ...nightLogs.map((log) => _buildHistoryCard(log)),
-            const SizedBox(height: 24.0),
+            const SizedBox(height: 4),
           ],
         ],
       ],
@@ -841,23 +838,7 @@ class _HistoryPageState extends State<HistoryPage>
 
   // --- Catatan yang dikelompokkan (mode bulanan/tahunan) ---
   Widget _buildGroupedLogSection(String periodTitle) {
-    if (_histories.isEmpty) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            periodTitle,
-            style: GoogleFonts.plusJakartaSans(
-              fontWeight: FontWeight.bold,
-              fontSize: 18.0,
-              color: ink,
-            ),
-          ),
-          const SizedBox(height: 16.0),
-          _buildEmptyState(),
-        ],
-      );
-    }
+    if (_histories.isEmpty) return _buildEmptyState();
 
     // Kelompokkan riwayat berdasarkan tanggal
     final Map<String, List<HistoryModel>> grouped = {};
@@ -873,40 +854,9 @@ class _HistoryPageState extends State<HistoryPage>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            Text(
-              periodTitle,
-              style: GoogleFonts.plusJakartaSans(
-                fontWeight: FontWeight.bold,
-                fontSize: 18.0,
-                color: ink,
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 10.0,
-                vertical: 4.0,
-              ),
-              decoration: BoxDecoration(
-                color: AppColors.medicalBlue.withAlpha(20),
-                borderRadius: BorderRadius.circular(20.0),
-              ),
-              child: Text(
-                '${_histories.length} catatan',
-                style: GoogleFonts.inter(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.medicalBlue,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16.0),
+        Text('Catatan · $periodTitle', style: heading(17)),
+        const SizedBox(height: 12),
+
         ...sortedKeys.map((dateKey) {
           final logs = grouped[dateKey]!;
           final date = DateTime.parse(dateKey);
@@ -1058,12 +1008,7 @@ class _HistoryPageState extends State<HistoryPage>
     );
   }
 
-  // ==========================================
-  // KARTU KEPATUHAN
-  // ==========================================
-
   Widget _buildStreakCard() {
-    const flameColor = positive;
     final badges = _streakStats.badges.isEmpty
         ? StreakCalculator.milestones
               .map(
@@ -1076,146 +1021,153 @@ class _HistoryPageState extends State<HistoryPage>
               )
               .toList()
         : _streakStats.badges;
-    final nextBadge = _streakStats.nextBadge;
-
+    final nextBadge = _streakStats.badges.isEmpty
+        ? badges.first
+        : _streakStats.nextBadge;
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16.0),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceWhite,
-        borderRadius: BorderRadius.circular(16.0),
-        border: Border.all(color: AppColors.outlineVariant.withAlpha(50)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withAlpha(8),
-            blurRadius: 12.0,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                width: 36.0,
-                height: 36.0,
-                decoration: BoxDecoration(
-                  color: flameColor.withAlpha(24),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.local_fire_department_rounded,
-                  color: flameColor,
-                  size: 20.0,
-                ),
+              const Icon(
+                Icons.emoji_events_outlined,
+                color: AppColors.medicalBlue,
+                size: 20,
               ),
-              const SizedBox(width: 10.0),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Pencapaian',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 15.0,
-                        color: ink,
-                      ),
-                    ),
-                    Text(
-                      nextBadge != null
-                          ? 'Target berikutnya: ${nextBadge.title} (${nextBadge.targetDays} hari)'
-                          : 'Semua lencana kepatuhan telah terbuka!',
-                      style: GoogleFonts.inter(
-                        fontSize: 13,
-                        color: AppColors.textGrey,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              const SizedBox(width: 8),
+              Text('Pencapaian', style: heading(16)),
             ],
           ),
-          const SizedBox(height: 14.0),
+          const SizedBox(height: 12),
+          Text(
+            nextBadge == null ? 'Semua target tercapai' : 'Target berikutnya',
+            style: GoogleFonts.inter(fontSize: 14, color: AppColors.textGrey),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            nextBadge == null
+                ? 'Semua lencana terbuka'
+                : '${nextBadge.title} · ${nextBadge.targetDays} hari',
+            style: heading(19),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              for (final (index, badge) in badges.indexed)
+                Expanded(
+                  child: _milestone(
+                    badge,
+                    first: index == 0,
+                    last: index == badges.length - 1,
+                    next: badge == nextBadge,
+                  ),
+                ),
+            ],
+          ),
+          const Divider(height: 24, color: Color(0xFFE3E9F1)),
           Row(
             children: [
               Expanded(
                 child: _buildStreakStatTile(
                   label: 'Beruntun',
                   value: '${_streakStats.currentStreak} hari',
-                  color: flameColor,
                 ),
               ),
-              const SizedBox(width: 8.0),
               Expanded(
                 child: _buildStreakStatTile(
                   label: 'Rekor',
                   value: '${_streakStats.longestStreak} hari',
-                  color: AppColors.medicalBlue,
                 ),
               ),
-              const SizedBox(width: 8.0),
               Expanded(
                 child: _buildStreakStatTile(
                   label: 'Diminum',
-                  value: '${_streakStats.totalTakenDoses}x',
-                  color: positive,
+                  value: '${_streakStats.totalTakenDoses}×',
                 ),
               ),
             ],
-          ),
-          const Divider(height: 20, color: AppColors.outlineVariant),
-          Row(
-            children: badges.map((badge) {
-              final textColor = badge.unlocked ? positive : AppColors.textGrey;
-
-              return Expanded(
-                child: Tooltip(
-                  message: badge.title,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 44),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-
-                      children: [
-                        Icon(
-                          badge.unlocked
-                              ? Icons.emoji_events_rounded
-                              : Icons.lock_outline_rounded,
-                          size: 18,
-                          color: textColor,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${badge.targetDays} hari',
-                          textAlign: TextAlign.center,
-                          style: GoogleFonts.inter(
-                            fontSize: 13,
-                            fontWeight: badge.unlocked
-                                ? FontWeight.bold
-                                : FontWeight.w500,
-                            color: textColor,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            }).toList(),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildStreakStatTile({
-    required String label,
-    required String value,
-    required Color color,
+  Widget _milestone(
+    StreakBadge badge, {
+    required bool first,
+    required bool last,
+    required bool next,
   }) {
+    final color = badge.unlocked
+        ? positive
+        : next
+        ? AppColors.medicalBlue
+        : mutedInk;
+    final state = badge.unlocked
+        ? 'Tercapai'
+        : next
+        ? 'Target berikutnya'
+        : 'Belum tercapai';
+    final message = '${badge.title}, ${badge.targetDays} hari. $state';
+    return Tooltip(
+      message: message,
+      excludeFromSemantics: true,
+      child: Semantics(
+        label: message,
+        excludeSemantics: true,
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Divider(
+                    color: first
+                        ? Colors.transparent
+                        : AppColors.outlineVariant,
+                  ),
+                ),
+                SizedBox.square(
+                  dimension: 24,
+                  child: Icon(
+                    badge.unlocked
+                        ? Icons.check_circle_rounded
+                        : next
+                        ? Icons.radio_button_checked_rounded
+                        : Icons.circle_outlined,
+                    size: badge.unlocked || next ? 22 : 12,
+                    color: color,
+                  ),
+                ),
+                Expanded(
+                  child: Divider(
+                    color: last ? Colors.transparent : AppColors.outlineVariant,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '${badge.targetDays} hari',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.inter(
+                fontSize: 13,
+                color: color,
+                fontWeight: next ? FontWeight.bold : FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStreakStatTile({required String label, required String value}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -1229,7 +1181,7 @@ class _HistoryPageState extends State<HistoryPage>
           style: GoogleFonts.plusJakartaSans(
             fontSize: 14.0,
             fontWeight: FontWeight.bold,
-            color: color,
+            color: ink,
           ),
         ),
       ],
@@ -1241,46 +1193,32 @@ class _HistoryPageState extends State<HistoryPage>
   // ==========================================
 
   Widget _buildEmptyState() {
-    String message;
-    switch (_viewMode) {
-      case CalendarViewMode.weekly:
-        message = 'Belum ada catatan konsumsi obat untuk hari ini.';
-        break;
-      case CalendarViewMode.monthly:
-        message = 'Belum ada catatan konsumsi obat untuk bulan ini.';
-        break;
-      case CalendarViewMode.yearly:
-        message = 'Belum ada catatan konsumsi obat untuk tahun ini.';
-        break;
-    }
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 20),
-        child: Column(
-          children: [
-            const Icon(
-              Icons.history_toggle_off_rounded,
-              size: 48.0,
-              color: AppColors.textGrey,
-            ),
-            const SizedBox(height: 12.0),
-            Text(
-              'Tidak Ada Riwayat',
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 16.0,
-                fontWeight: FontWeight.bold,
-                color: ink,
+    final period = switch (_viewMode) {
+      CalendarViewMode.weekly => 'tanggal ini',
+      CalendarViewMode.monthly => 'bulan ini',
+      CalendarViewMode.yearly => 'tahun ini',
+    };
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.history_rounded, color: mutedInk, size: 28),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              'Belum ada catatan minum obat untuk $period.',
+              style: GoogleFonts.inter(
+                color: AppColors.textGrey,
+                fontSize: 15,
+                height: 1.45,
               ),
             ),
-            const SizedBox(height: 4.0),
-            Text(
-              message,
-              style: GoogleFonts.inter(fontSize: 13, color: AppColors.textGrey),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -1328,25 +1266,11 @@ class _HistoryPageState extends State<HistoryPage>
     }
 
     return Container(
-      height: 72.0,
+      height: 64,
       margin: const EdgeInsets.symmetric(horizontal: 2),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(12.0),
-        border: Border.all(
-          color: isActive
-              ? AppColors.medicalBlue
-              : AppColors.outlineVariant.withAlpha(100),
-        ),
-        boxShadow: isActive
-            ? [
-                BoxShadow(
-                  color: AppColors.medicalBlue.withAlpha(60),
-                  blurRadius: 8.0,
-                  offset: const Offset(0, 2),
-                ),
-              ]
-            : null,
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,

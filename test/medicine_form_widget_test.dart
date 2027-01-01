@@ -50,7 +50,7 @@ void main() {
       expect(find.text('Pola jadwal'), findsOneWidget);
       expect(find.text('Setiap hari'), findsOneWidget);
       expect(find.text('Hari tertentu'), findsOneWidget);
-      expect(find.text('Tiap X hari'), findsOneWidget);
+      expect(find.text('Atur jeda'), findsOneWidget);
 
       // Pilih Hari Tertentu → chip hari muncul
       await tester.ensureVisible(find.text('Hari tertentu'));
@@ -59,9 +59,8 @@ void main() {
       expect(find.text('Sen'), findsOneWidget);
       expect(find.text('Kam'), findsOneWidget);
 
-      // Pilih Tiap X Hari → input interval muncul
-      await tester.ensureVisible(find.text('Tiap X hari'));
-      await tester.tap(find.text('Tiap X hari'));
+      await tester.ensureVisible(find.text('Atur jeda'));
+      await tester.tap(find.text('Atur jeda'));
       await tester.pumpAndSettle();
       expect(find.text('Ulangi setiap (hari)'), findsOneWidget);
 
@@ -79,7 +78,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Stok saat ini'), findsOneWidget);
       expect(find.text('Per minum'), findsOneWidget);
-      expect(find.text('Ingatkan saat stok ≤'), findsOneWidget);
+      expect(find.text('Ingatkan pada stok ini atau kurang'), findsOneWidget);
     },
   );
 

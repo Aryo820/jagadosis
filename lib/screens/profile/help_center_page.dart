@@ -47,20 +47,23 @@ class HelpCenterPage extends StatelessWidget {
             _buildFaqTile(
               context,
               question: 'Cara menambah obat',
-              answer:
-                  '1. Buka tab Obat (ikon ketiga di bawah), lalu ketuk Tambah obat.\n\n'
-                  '2. Isi nama, dosis, frekuensi harian, dan hubungan dengan makanan.\n\n'
-                  '3. Atur jam pengingat, lalu ketuk Simpan obat.',
-              icon: Icons.add_moderator_rounded,
+              steps: const [
+                'Buka tab Obat (ikon ketiga di bawah), lalu ketuk Tambah obat.',
+                'Isi nama, dosis, frekuensi, dan waktu minum obat.',
+                'Atur jam pengingat, lalu ketuk Simpan\u00a0obat.',
+              ],
+              icon: Icons.medication_outlined,
             ),
             const SizedBox(height: 12.0),
 
             _buildFaqTile(
               context,
               question: 'Pengingat tidak muncul',
-              answer:
-                  '1. Izinkan notifikasi JagaDosis di pengaturan ponsel.\n\n'
-                  '2. Pada Android tertentu, terutama Xiaomi, Oppo, Vivo, dan Realme, aktifkan Mulai Otomatis (Auto-start) dan matikan Optimasi Baterai (Battery Optimization) agar sistem tidak menghentikan aplikasi.',
+              steps: const [
+                'Izinkan notifikasi JagaDosis di pengaturan ponsel.',
+                'Pada Android tertentu, terutama Xiaomi, Oppo, Vivo, dan Realme, aktifkan Mulai Otomatis (Auto-start) dan matikan Optimasi Baterai (Battery Optimization) agar sistem tidak menghentikan aplikasi.',
+              ],
+
               icon: Icons.notifications_off_outlined,
             ),
             const SizedBox(height: 12.0),
@@ -87,11 +90,12 @@ class HelpCenterPage extends StatelessWidget {
             _buildFaqTile(
               context,
               question: 'Kontak darurat',
-              answer:
-                  '1. Buka Profil, lalu pilih Kontak darurat.\n\n'
-                  '2. Tambahkan nomor keluarga, klinik, atau dokter.\n\n'
-                  '3. Saat darurat, ketuk ikon telepon di samping nomor untuk menghubungi kontak.',
-              icon: Icons.contact_emergency_outlined,
+              steps: const [
+                'Buka Profil, lalu pilih Kontak darurat.',
+                'Tambahkan nomor keluarga, klinik, atau dokter.',
+                'Saat darurat, ketuk ikon telepon di samping nomor untuk menghubungi kontak.',
+              ],
+              icon: Icons.phone_in_talk_outlined,
             ),
 
             const SizedBox(height: 24.0),
@@ -104,9 +108,16 @@ class HelpCenterPage extends StatelessWidget {
   Widget _buildFaqTile(
     BuildContext context, {
     required String question,
-    required String answer,
+    String? answer,
+    List<String> steps = const [],
     required IconData icon,
   }) {
+    assert(answer == null ? steps.isNotEmpty : steps.isEmpty);
+    final body = GoogleFonts.inter(
+      fontSize: 14,
+      color: AppColors.textGrey,
+      height: 1.5,
+    );
     return Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(14),
@@ -137,14 +148,30 @@ class HelpCenterPage extends StatelessWidget {
                 bottom: 16.0,
                 top: 4.0,
               ),
-              child: Text(
-                answer,
-                style: GoogleFonts.inter(
-                  fontSize: 14,
-                  color: AppColors.textGrey,
-                  height: 1.5,
-                ),
-              ),
+              child: answer != null
+                  ? Text(answer, style: body)
+                  : Column(
+                      spacing: 12,
+                      children: [
+                        for (final (i, step) in steps.indexed)
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SizedBox(
+                                width: 26,
+                                child: Text(
+                                  '${i + 1}.',
+                                  style: body.copyWith(
+                                    color: AppColors.medicalBlue,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              Expanded(child: Text(step, style: body)),
+                            ],
+                          ),
+                      ],
+                    ),
             ),
           ],
         ),

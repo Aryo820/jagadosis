@@ -245,12 +245,8 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                               onChanged: _updateSound,
                             ),
                           ),
-                          const Divider(
-                            height: 1,
-                            indent: 20,
-                            endIndent: 20,
-                            color: Color(0xFFF1F3F9),
-                          ),
+                          settingsDivider,
+
                           // Sakelar getaran
                           ListTile(
                             contentPadding: const EdgeInsets.symmetric(
@@ -283,12 +279,8 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                               onChanged: _updateVibration,
                             ),
                           ),
-                          const Divider(
-                            height: 1,
-                            indent: 20,
-                            endIndent: 20,
-                            color: Color(0xFFF1F3F9),
-                          ),
+                          settingsDivider,
+
                           // Pemilih nada dering
                           ListTile(
                             contentPadding: const EdgeInsets.symmetric(

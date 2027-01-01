@@ -183,20 +183,8 @@ class _LoginPageState extends State<LoginPage> {
                     // Kartu formulir login
                     Container(
                       width: double.infinity,
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceWhite,
-                        borderRadius: BorderRadius.circular(16.0),
-                        border: Border.all(
-                          color: AppColors.outlineVariant.withAlpha(128),
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withAlpha(10),
-                            blurRadius: 24.0,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
+                      decoration: authSurface,
+
                       padding: const EdgeInsets.all(16.0),
                       child: Form(
                         key: _formKey,
@@ -316,7 +304,7 @@ class _LoginPageState extends State<LoginPage> {
                                 color: ink,
                               ),
                               decoration: InputDecoration(
-                                hintText: '••••••••',
+                                hintText: 'Masukkan kata sandi',
                                 hintStyle: GoogleFonts.inter(
                                   fontSize: 14.0,
                                   color: const Color(0xFF53657A),
