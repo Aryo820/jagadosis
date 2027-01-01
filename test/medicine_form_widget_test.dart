@@ -21,7 +21,7 @@ void main() {
       addTearDown(t.view.reset);
       await t.pumpWidget(wrap(const MedicineFormPage()));
       await t.pumpAndSettle();
-      expect(find.text('Contoh: 1'), findsOneWidget);
+      expect(find.text('Mis. 1'), findsOneWidget);
       await t.enterText(
         find.byType(TextFormField).first,
         'Nama obat sangat panjang untuk layar sempit',

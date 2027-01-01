@@ -481,15 +481,15 @@ class _DataDiriPageState extends State<DataDiriPage> {
           : Icon(icon, color: AppColors.medicalBlue, size: 20),
       suffixIcon: suffixIcon,
       filled: true,
-      fillColor: sheet.withAlpha(100),
+      fillColor: Colors.white,
       contentPadding: EdgeInsets.fromLTRB(icon == null ? 48 : 16, 12, 16, 12),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: AppColors.outlineVariant.withAlpha(100)),
+        borderSide: const BorderSide(color: AppColors.outlineVariant),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: AppColors.outlineVariant.withAlpha(100)),
+        borderSide: const BorderSide(color: AppColors.outlineVariant),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),

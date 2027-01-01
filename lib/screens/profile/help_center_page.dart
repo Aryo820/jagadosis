@@ -142,8 +142,8 @@ class HelpCenterPage extends StatelessWidget {
           collapsedIconColor: AppColors.textGrey,
           children: [
             Padding(
-              padding: const EdgeInsets.only(
-                left: 20.0,
+              padding: EdgeInsets.only(
+                left: answer == null ? 26 : 52,
                 right: 20.0,
                 bottom: 16.0,
                 top: 4.0,

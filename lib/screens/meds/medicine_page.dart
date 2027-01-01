@@ -385,7 +385,9 @@ class _MedsPageState extends State<MedsPage> {
   Widget _buildEmptyState() {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 36),
+        padding: EdgeInsets.symmetric(
+          vertical: (MediaQuery.sizeOf(context).height * .12).clamp(32, 120),
+        ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [

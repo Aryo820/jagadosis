@@ -440,85 +440,106 @@ class _RegisterPageState extends State<RegisterPage> {
                             const SizedBox(height: 10),
 
                             // Persetujuan kebijakan privasi
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                SizedBox(
-                                  width: 44,
-                                  height: 44,
-                                  child: Checkbox(
-                                    value: _agreedToPolicy,
-                                    onChanged: (value) {
-                                      setState(() {
-                                        _agreedToPolicy = value ?? false;
-                                      });
-                                    },
-                                    activeColor: AppColors.medicalBlue,
-                                    materialTapTargetSize:
-                                        MaterialTapTargetSize.shrinkWrap,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(6.0),
-                                    ),
-                                  ),
-                                ),
-
-                                Expanded(
-                                  child: Text(
-                                    'Saya telah membaca dan menyetujui:',
-                                    style: GoogleFonts.inter(
-                                      fontSize: 14,
-                                      color: AppColors.textGrey,
-                                      height: 1.4,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-
-                            Padding(
-                              padding: const EdgeInsets.only(left: 44),
-                              child: Row(
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: sheet,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Column(
                                 children: [
-                                  Expanded(
-                                    child: TextButton(
-                                      style: TextButton.styleFrom(
-                                        minimumSize: const Size(44, 44),
-                                        alignment: Alignment.centerLeft,
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 0,
+                                  Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.center,
+                                    children: [
+                                      SizedBox(
+                                        width: 44,
+                                        height: 44,
+                                        child: Checkbox(
+                                          value: _agreedToPolicy,
+                                          onChanged: (value) {
+                                            setState(() {
+                                              _agreedToPolicy = value ?? false;
+                                            });
+                                          },
+                                          activeColor: AppColors.medicalBlue,
+                                          materialTapTargetSize:
+                                              MaterialTapTargetSize.shrinkWrap,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              6.0,
+                                            ),
+                                          ),
                                         ),
                                       ),
-                                      onPressed: () => context.push(
-                                        const TermsAndConditionsPage(),
-                                      ),
-                                      child: const Text(
-                                        'Syarat & Ketentuan',
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w600,
+
+                                      Expanded(
+                                        child: Text(
+                                          'Saya sudah membaca dan menyetujui:',
+                                          style: GoogleFonts.inter(
+                                            fontSize: 14,
+                                            color: AppColors.textGrey,
+                                            height: 1.4,
+                                          ),
                                         ),
                                       ),
-                                    ),
+                                    ],
                                   ),
-                                  Expanded(
-                                    child: TextButton(
-                                      style: TextButton.styleFrom(
-                                        minimumSize: const Size(44, 44),
-                                        alignment: Alignment.centerLeft,
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 0,
+
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: TextButton(
+                                            style: TextButton.styleFrom(
+                                              minimumSize: const Size(44, 44),
+                                              tapTargetSize:
+                                                  MaterialTapTargetSize
+                                                      .shrinkWrap,
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 0,
+                                                  ),
+                                            ),
+                                            onPressed: () => context.push(
+                                              const TermsAndConditionsPage(),
+                                            ),
+                                            child: const Text(
+                                              'Syarat & Ketentuan',
+                                              style: TextStyle(
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ),
                                         ),
-                                      ),
-                                      onPressed: () => context.push(
-                                        const PrivacyPolicyPage(),
-                                      ),
-                                      child: const Text(
-                                        'Kebijakan Privasi',
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w600,
+                                        Expanded(
+                                          child: TextButton(
+                                            style: TextButton.styleFrom(
+                                              minimumSize: const Size(44, 44),
+                                              tapTargetSize:
+                                                  MaterialTapTargetSize
+                                                      .shrinkWrap,
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 0,
+                                                  ),
+                                            ),
+                                            onPressed: () => context.push(
+                                              const PrivacyPolicyPage(),
+                                            ),
+                                            child: const Text(
+                                              'Kebijakan Privasi',
+                                              style: TextStyle(
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ),
                                         ),
-                                      ),
+                                      ],
                                     ),
                                   ),
                                 ],

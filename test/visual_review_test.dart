@@ -23,7 +23,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-// rtk proxy flutter test --dart-define=REVIEW=putaran3 test/visual_review_test.dart
+// rtk proxy flutter test --dart-define=REVIEW=putaran4 test/visual_review_test.dart
 // PNG memakai build/{Inter,PlusJakartaSans}.ttf; tes biasa bisa memakai Roboto SDK.
 const version = String.fromEnvironment('REVIEW');
 const frame = Key('review');
@@ -81,6 +81,32 @@ class FailedMedicines extends Fake implements MedicineRepository {
   @override
   Future<List<MedicineModel>> getAllMedicines() async =>
       throw StateError('offline');
+}
+
+class CompleteLogs extends Logs {
+  CompleteLogs() : super(true, status: 'taken');
+  @override
+  Future<List<HistoryModel>> getHistoriesSince(DateTime start) async => [
+    for (var i = 0; i < 60; i++)
+      HistoryModel(
+        id: 'day$i',
+        medicineName: 'Vitamin C',
+        takenAt: today.subtract(Duration(days: i)),
+        status: 'taken',
+      ),
+  ];
+}
+
+void checkMilestones(WidgetTester t, int reached) {
+  const days = [1, 7, 14, 30, 60];
+  for (final (i, day) in days.indexed) {
+    final marker = t.widget<Icon>(find.byKey(ValueKey('milestone-$day')));
+    expect(
+      marker.icon,
+      i < reached ? Icons.check_circle_rounded : Icons.circle_outlined,
+    );
+    if (i == reached) expect(marker.color, AppColors.medicalBlue);
+  }
 }
 
 Future<void> checkLayout(WidgetTester t) async {
@@ -243,8 +269,46 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Minggu Semangat · 7 hari'), findsOneWidget);
+    checkMilestones(t, 1);
     await checkLayout(t);
   });
+  testWidgets('Semua target selesai hanya setelah 60 hari', (t) async {
+    await showPage(
+      t,
+      DashboardPage(
+        medicines: Medicines(false),
+        history: CompleteLogs(),
+        now: () => today,
+      ),
+      320,
+    );
+    await t.tap(find.text('Riwayat'));
+    await t.pumpAndSettle();
+    checkMilestones(t, 5);
+    expect(find.text('Semua lencana terbuka'), findsOneWidget);
+    expect(find.text('Target berikutnya'), findsNothing);
+    await checkLayout(t);
+  });
+  for (final (date, range) in [
+    (DateTime(2027, 3, 30), '29 Mar – 4 Apr 2027'),
+    (DateTime(2027, 1, 5), '4–10 Jan 2027'),
+  ]) {
+    testWidgets('Rentang $range', (t) async {
+      await showPage(
+        t,
+        DashboardPage(
+          medicines: Medicines(false),
+          history: Logs(false),
+          now: () => date,
+        ),
+        320,
+      );
+      await t.tap(find.text('Riwayat'));
+      await t.pumpAndSettle();
+      expect(find.text(range), findsOneWidget);
+      await checkLayout(t);
+    });
+  }
   for (final width
       in version.isEmpty ? [320.0, 360.0, 390.0, 430.0] : [390.0]) {
     testWidgets('Gagal memuat $width', (t) async {
@@ -300,6 +364,8 @@ void main() {
             );
           }
           if (label == 'Riwayat') {
+            checkMilestones(t, 0);
+            expect(find.text('28 Des 2026 – 3 Jan 2027'), findsOneWidget);
             if (filled) {
               expect(find.text('Terlewat'), findsOneWidget);
               expect(find.textContaining('Obat terlewat'), findsNothing);
@@ -333,7 +399,14 @@ void main() {
                 find.text(mode == 'Bulanan' ? '21' : 'Feb').first,
               );
               checkContrast(future.style!.color!, const Color(0xFFF4F7FC));
+              if (mode == 'Bulanan') {
+                expect(future.style!.fontSize, greaterThanOrEqualTo(15));
+              }
               if (filled && mode == 'Tahunan') {
+                expect(
+                  t.getCenter(find.text('Jan')).dy,
+                  closeTo(t.getCenter(find.text('Feb')).dy, 1),
+                );
                 expect(
                   find.descendant(
                     of: find.byType(GridView),
@@ -412,6 +485,7 @@ void main() {
         }
         if (entry.key == 'Edit' || entry.key == 'Tambah') {
           expect(find.text('08:00'), findsOneWidget);
+          expect(t.getBottomRight(find.text('08:00')).dy, lessThan(844));
           if (entry.key == 'Edit') expect(find.text('20:00'), findsOneWidget);
           final chevrons = find.byIcon(Icons.keyboard_arrow_down_rounded);
           expect(
@@ -462,6 +536,10 @@ void main() {
           await t.tap(find.byType(ExpansionTile).first);
           await t.pumpAndSettle();
           expect(find.textContaining('Buka tab'), findsOneWidget);
+          expect(
+            t.getTopLeft(find.textContaining('Buka tab')).dx,
+            closeTo(t.getTopLeft(find.text('Cara menambah obat')).dx, 1),
+          );
           expect(
             t.getTopLeft(find.text('1.')).dx,
             lessThan(t.getTopLeft(find.textContaining('Buka tab')).dx),

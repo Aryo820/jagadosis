@@ -262,7 +262,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                               ),
                               child: const Icon(
                                 Icons.vibration_rounded,
-                                color: Colors.orange,
+                                color: Color(0xFF994100),
                               ),
                             ),
                             title: Text(

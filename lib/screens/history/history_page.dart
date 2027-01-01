@@ -211,6 +211,15 @@ class _HistoryPageState extends State<HistoryPage>
     return '${_getMonthName(date.month)} ${date.year}';
   }
 
+  String _weekRange(List<DateTime> week) {
+    final start = week.first;
+    final end = week.last;
+    final last = '${end.day} ${_getShortMonthName(end.month)} ${end.year}';
+    if (start.month == end.month) return '${start.day}–$last';
+    final year = start.year == end.year ? '' : ' ${start.year}';
+    return '${start.day} ${_getShortMonthName(start.month)}$year – $last';
+  }
+
   String _getFormattedDay(DateTime date) {
     const days = [
       'Minggu',
@@ -349,6 +358,7 @@ class _HistoryPageState extends State<HistoryPage>
 
   // --- MINGGUAN ---
   Widget _buildWeeklyCalendar() {
+    final week = _getWeekDays();
     return Column(
       children: [
         Row(
@@ -356,10 +366,10 @@ class _HistoryPageState extends State<HistoryPage>
           children: [
             Expanded(
               child: Text(
-                _getMonthYearName(_selectedDate),
+                _weekRange(week),
                 style: GoogleFonts.plusJakartaSans(
                   fontWeight: FontWeight.bold,
-                  fontSize: 18.0,
+                  fontSize: 16,
                   color: ink,
                 ),
               ),
@@ -395,7 +405,7 @@ class _HistoryPageState extends State<HistoryPage>
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Row(
-              children: _getWeekDays().map((date) {
+              children: week.map((date) {
                 final isSameDay =
                     date.year == _selectedDate.year &&
                     date.month == _selectedDate.month &&
@@ -442,18 +452,10 @@ class _HistoryPageState extends State<HistoryPage>
     final leadingBlanks = firstWeekday - 1;
 
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 16),
+      padding: const EdgeInsets.only(bottom: 6),
       decoration: BoxDecoration(
         color: AppColors.surfaceWhite,
         borderRadius: BorderRadius.circular(16.0),
-        border: Border.all(color: AppColors.outlineVariant.withAlpha(50)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withAlpha(8),
-            blurRadius: 12.0,
-            offset: const Offset(0, 4),
-          ),
-        ],
       ),
       child: Column(
         children: [
@@ -497,8 +499,6 @@ class _HistoryPageState extends State<HistoryPage>
               ),
             ],
           ),
-          const SizedBox(height: 8.0),
-
           // Judul nama-nama hari
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -520,102 +520,99 @@ class _HistoryPageState extends State<HistoryPage>
                 )
                 .toList(),
           ),
-          const SizedBox(height: 8.0),
+          const SizedBox(height: 4),
 
           // Grid kalender
           ...List.generate(((leadingBlanks + daysInMonth) / 7).ceil(), (
             weekIndex,
           ) {
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 4.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: List.generate(7, (dayIndex) {
-                  final cellIndex = weekIndex * 7 + dayIndex;
-                  final dayNum = cellIndex - leadingBlanks + 1;
+            return Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: List.generate(7, (dayIndex) {
+                final cellIndex = weekIndex * 7 + dayIndex;
+                final dayNum = cellIndex - leadingBlanks + 1;
 
-                  if (dayNum < 1 || dayNum > daysInMonth) {
-                    return const SizedBox.square(dimension: 44);
-                  }
+                if (dayNum < 1 || dayNum > daysInMonth) {
+                  return const SizedBox.square(dimension: 44);
+                }
 
-                  final cellDate = DateTime(
-                    _displayedMonth.year,
-                    _displayedMonth.month,
-                    dayNum,
-                  );
-                  final isToday =
-                      cellDate.year == now.year &&
-                      cellDate.month == now.month &&
-                      cellDate.day == now.day;
-                  final isSelected =
-                      cellDate.year == _selectedDate.year &&
-                      cellDate.month == _selectedDate.month &&
-                      cellDate.day == _selectedDate.day;
-                  final isFuture = cellDate.isAfter(now);
+                final cellDate = DateTime(
+                  _displayedMonth.year,
+                  _displayedMonth.month,
+                  dayNum,
+                );
+                final isToday =
+                    cellDate.year == now.year &&
+                    cellDate.month == now.month &&
+                    cellDate.day == now.day;
+                final isSelected =
+                    cellDate.year == _selectedDate.year &&
+                    cellDate.month == _selectedDate.month &&
+                    cellDate.day == _selectedDate.day;
+                final isFuture = cellDate.isAfter(now);
 
-                  // Cek apakah tanggal ini punya catatan
-                  final hasLogs = _histories.any(
-                    (h) =>
-                        h.takenAt.year == cellDate.year &&
-                        h.takenAt.month == cellDate.month &&
-                        h.takenAt.day == cellDate.day,
-                  );
+                // Cek apakah tanggal ini punya catatan
+                final hasLogs = _histories.any(
+                  (h) =>
+                      h.takenAt.year == cellDate.year &&
+                      h.takenAt.month == cellDate.month &&
+                      h.takenAt.day == cellDate.day,
+                );
 
-                  return GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        _selectedDate = cellDate;
-                        // Beralih ke mode mingguan untuk menampilkan detail harian
-                        _viewMode = CalendarViewMode.weekly;
-                      });
-                      _loadHistory();
-                    },
-                    child: Container(
-                      width: 44.0,
-                      height: 44.0,
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? AppColors.medicalBlue
-                            : isToday
-                            ? AppColors.medicalBlue.withAlpha(20)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(10.0),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            dayNum.toString(),
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 13.0,
-                              fontWeight: isToday || isSelected
-                                  ? FontWeight.bold
-                                  : FontWeight.w500,
-                              color: isSelected
-                                  ? Colors.white
-                                  : isFuture
-                                  ? mutedInk
-                                  : isToday
-                                  ? AppColors.medicalBlue
-                                  : ink,
+                return GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      _selectedDate = cellDate;
+                      // Beralih ke mode mingguan untuk menampilkan detail harian
+                      _viewMode = CalendarViewMode.weekly;
+                    });
+                    _loadHistory();
+                  },
+                  child: Container(
+                    width: 44.0,
+                    height: 44.0,
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? AppColors.medicalBlue
+                          : isToday
+                          ? AppColors.medicalBlue.withAlpha(20)
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(10.0),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          dayNum.toString(),
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 15,
+                            fontWeight: isToday || isSelected
+                                ? FontWeight.bold
+                                : FontWeight.w600,
+                            color: isSelected
+                                ? Colors.white
+                                : isFuture
+                                ? mutedInk
+                                : isToday
+                                ? AppColors.medicalBlue
+                                : ink,
+                          ),
+                        ),
+                        if (hasLogs && !isSelected)
+                          Container(
+                            width: 4.0,
+                            height: 4.0,
+                            margin: const EdgeInsets.only(top: 2.0),
+                            decoration: const BoxDecoration(
+                              color: positive,
+                              shape: BoxShape.circle,
                             ),
                           ),
-                          if (hasLogs && !isSelected)
-                            Container(
-                              width: 4.0,
-                              height: 4.0,
-                              margin: const EdgeInsets.only(top: 2.0),
-                              decoration: const BoxDecoration(
-                                color: positive,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                        ],
-                      ),
+                      ],
                     ),
-                  );
-                }),
-              ),
+                  ),
+                );
+              }),
             );
           }),
         ],
@@ -669,16 +666,15 @@ class _HistoryPageState extends State<HistoryPage>
               ),
             ],
           ),
-          const SizedBox(height: 12.0),
-
           GridView.builder(
+            padding: EdgeInsets.zero,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: MediaQuery.sizeOf(context).width < 360 ? 3 : 4,
               crossAxisSpacing: 4,
               mainAxisSpacing: 4,
-              mainAxisExtent: 72,
+              mainAxisExtent: _histories.length >= 100 ? 70 : 54,
             ),
             itemCount: 12,
             itemBuilder: (context, index) {
@@ -715,36 +711,38 @@ class _HistoryPageState extends State<HistoryPage>
                         : Colors.transparent,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        _getShortMonthName(month),
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 13.0,
-                          fontWeight: isCurrentMonth
-                              ? FontWeight.bold
-                              : FontWeight.w600,
-                          color: isFutureMonth
-                              ? mutedInk
-                              : isCurrentMonth
-                              ? AppColors.medicalBlue
-                              : ink,
-                        ),
-                      ),
-                      if (!_isLoading && !_failed && monthLogCount > 0) ...[
-                        const SizedBox(height: 2.0),
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Column(
+                      children: [
                         Text(
-                          '$monthLogCount catatan',
-                          textAlign: TextAlign.center,
-                          style: GoogleFonts.inter(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textGrey,
+                          _getShortMonthName(month),
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 14,
+                            fontWeight: isCurrentMonth
+                                ? FontWeight.bold
+                                : FontWeight.w600,
+                            color: isFutureMonth
+                                ? mutedInk
+                                : isCurrentMonth
+                                ? AppColors.medicalBlue
+                                : ink,
                           ),
                         ),
+                        if (!_isLoading && !_failed && monthLogCount > 0) ...[
+                          const SizedBox(height: 2.0),
+                          Text(
+                            '$monthLogCount catatan',
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.inter(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textGrey,
+                            ),
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               );
@@ -1076,19 +1074,20 @@ class _HistoryPageState extends State<HistoryPage>
               Expanded(
                 child: _buildStreakStatTile(
                   label: 'Beruntun',
-                  value: '${_streakStats.currentStreak} hari',
+                  count: _streakStats.currentStreak,
                 ),
               ),
               Expanded(
                 child: _buildStreakStatTile(
                   label: 'Rekor',
-                  value: '${_streakStats.longestStreak} hari',
+                  count: _streakStats.longestStreak,
                 ),
               ),
               Expanded(
                 child: _buildStreakStatTile(
                   label: 'Diminum',
-                  value: '${_streakStats.totalTakenDoses}×',
+                  count: _streakStats.totalTakenDoses,
+                  unit: '×',
                 ),
               ),
             ],
@@ -1137,9 +1136,8 @@ class _HistoryPageState extends State<HistoryPage>
                   child: Icon(
                     badge.unlocked
                         ? Icons.check_circle_rounded
-                        : next
-                        ? Icons.radio_button_checked_rounded
                         : Icons.circle_outlined,
+                    key: ValueKey('milestone-${badge.targetDays}'),
                     size: badge.unlocked || next ? 22 : 12,
                     color: color,
                   ),
@@ -1167,7 +1165,11 @@ class _HistoryPageState extends State<HistoryPage>
     );
   }
 
-  Widget _buildStreakStatTile({required String label, required String value}) {
+  Widget _buildStreakStatTile({
+    required String label,
+    required int count,
+    String unit = ' hari',
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -1177,11 +1179,11 @@ class _HistoryPageState extends State<HistoryPage>
         ),
         const SizedBox(height: 2.0),
         Text(
-          value,
+          '$count$unit',
           style: GoogleFonts.plusJakartaSans(
             fontSize: 14.0,
-            fontWeight: FontWeight.bold,
-            color: ink,
+            fontWeight: count == 0 ? FontWeight.w500 : FontWeight.bold,
+            color: count == 0 ? mutedInk : ink,
           ),
         ),
       ],

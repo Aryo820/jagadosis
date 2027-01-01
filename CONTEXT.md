@@ -180,9 +180,9 @@ sequenceDiagram
 
 ## Tinjauan visual
 
-Putaran 1 (Arif/Sari/Direktur): keseluruhan 7,7/7,5/7,8 (rata-rata 23/3); terendah Riwayat 7,0. Putaran 2: 8,1/8,2/8,3 (rata-rata 8,20), semua halaman naik; terendah Riwayat 7,43. Putaran 3 belum dinilai.
+Nilai keseluruhan (Arif/Sari/Direktur): putaran 1 7,7/7,5/7,8; putaran 2 8,1/8,2/8,3; putaran 3 8,6/8,6/8,6. Semua halaman naik. Riwayat tetap terendah: 7,0 → 7,43 → 7,86. Putaran 4 belum dinilai.
 
-Ringkasan kepatuhan hanya tampil jika ada dosis atau catatan, termasuk saat hasilnya 0%. Jumlah per bulan di kalender tahunan menghitung catatan, bukan hari. `test/visual_review_test.dart` memakai repositori tiruan, jam tetap dan preferensi sintetis. Untuk PNG 780 px, siapkan `build/Inter.ttf` dan `build/PlusJakartaSans.ttf`, lalu `rtk proxy flutter test --dart-define=REVIEW=putaran3 test/visual_review_test.dart`. Hasil lokal di `build/review/`, bukan untuk commit.
+Target berikutnya berupa lingkaran biru kosong, hanya target tercapai yang dicentang. Jumlah bulanan menghitung catatan, bukan hari. `test/visual_review_test.dart` memakai repositori tiruan, jam tetap dan preferensi sintetis. Untuk PNG 780 px, siapkan `build/Inter.ttf` dan `build/PlusJakartaSans.ttf`, lalu `rtk proxy flutter test --dart-define=REVIEW=putaran4 test/visual_review_test.dart`. Hasil lokal di `build/review/`, bukan untuk commit.
 
 ## Perintah umum
 
@@ -232,3 +232,4 @@ firebase deploy --only firestore:rules   # deploy rules
 | 2027-01-01 | Rancangan 1 putaran 1: 11 halaman dan navigasi di `lib/screens`, uji 320/360/390/430 di `test/visual_review_test.dart` serta `test/medicine_form_widget_test.dart`. 101 tes lulus. |
 | 2027-01-01 | Putaran 2: perbaiki kontras, ringkasan dosis, jam 24 jam, pilihan jadwal, email baca-saja, kontak, bantuan dan label di `lib/screens`. Uji regresi di `test/`, 19 PNG lokal. |
 | 2027-01-01 | Putaran 3: kalender dan target Riwayat, aturan pakai, keadaan kosong, profil, autentikasi dan bantuan di `lib/screens`. 102 tes lulus, analisis bersih, 19 PNG sintetis lokal. |
+| 2027-01-01 | Putaran 4: perjelas pencapaian, rentang minggu, kalender, formulir dan tampilan kosong di `lib/screens`. Regresi 0/1/5 target dan minggu lintas tahun di `test/visual_review_test.dart`. 105 tes lulus, 19 PNG lokal. |

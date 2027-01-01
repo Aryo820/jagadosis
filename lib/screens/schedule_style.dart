@@ -107,7 +107,7 @@ class AdherencePanel extends StatelessWidget {
                     value: percent / 100,
                     strokeWidth: 5,
                     color: color,
-                    backgroundColor: sheet,
+                    backgroundColor: const Color(0xFFCCD9EA),
                   ),
                 ),
                 Text('$percent%', style: clockStyle(16, color: color)),

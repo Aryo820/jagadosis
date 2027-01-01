@@ -299,7 +299,10 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
   Widget _buildEmptyState() {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 72),
+        padding: EdgeInsets.symmetric(
+          horizontal: 24,
+          vertical: (MediaQuery.sizeOf(context).height * .2).clamp(48, 180),
+        ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [

@@ -530,7 +530,7 @@ class _HomePageState extends State<HomePage> {
           ),
           const SizedBox(height: 6.0),
           Text(
-            'Buka tab Obat untuk mengatur waktu minum.',
+            'Jadwal minum bisa dikelola di tab Obat.',
             textAlign: TextAlign.center,
             style: GoogleFonts.inter(fontSize: 13, color: AppColors.textGrey),
           ),
@@ -812,8 +812,8 @@ class _HomePageState extends State<HomePage> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: AppColors.medicalBlue.withAlpha(60),
-            blurRadius: 16,
+            color: AppColors.medicalBlue.withAlpha(24),
+            blurRadius: 10,
             offset: const Offset(0, 4),
           ),
         ],

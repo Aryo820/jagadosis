@@ -565,13 +565,13 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
               children: [
                 // Bagian 1: Informasi Dasar
                 _buildSectionHeader('Informasi dasar'),
-                const SizedBox(height: 12.0),
+                const SizedBox(height: 8),
                 _buildCard(child: _buildBasicInfoSection()),
-                const SizedBox(height: 24.0),
+                const SizedBox(height: 16),
 
                 // Bagian 2: Aturan Pakai & Waktu
                 _buildSectionHeader('Aturan pakai & waktu'),
-                const SizedBox(height: 12.0),
+                const SizedBox(height: 8),
                 _buildCard(child: _buildScheduleSection()),
                 const SizedBox(height: 24.0),
 
@@ -626,31 +626,49 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
             return null;
           },
         ),
-        const SizedBox(height: 16.0),
+        const SizedBox(height: 12),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildLabel('Dosis'),
+                  TextFormField(
+                    controller: _dosageValueController,
+                    keyboardType: TextInputType.number,
+                    style: GoogleFonts.inter(color: ink, fontSize: 14.0),
+                    decoration: _buildInputDecoration(
+                      hint: _selectedDosageUnit == 'Tetes'
+                          ? 'Mis. 2'
+                          : 'Mis. 1',
+                      icon: Icons.scale_rounded,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildLabel('Satuan'),
+                  _buildDropdown(
+                    value: _selectedDosageUnit,
+                    items: _dosageUnits,
 
-        // Dosis & Satuan
-        _buildLabel('Dosis'),
-        TextFormField(
-          controller: _dosageValueController,
-          keyboardType: TextInputType.number,
-          style: GoogleFonts.inter(color: ink, fontSize: 14.0),
-          decoration: _buildInputDecoration(
-            hint: _selectedDosageUnit == 'Tetes' ? 'Contoh: 2' : 'Contoh: 1',
-            icon: Icons.scale_rounded,
-          ),
-        ),
-        const SizedBox(height: 16),
-
-        _buildLabel('Satuan'),
-        _buildDropdown(
-          value: _selectedDosageUnit,
-          items: _dosageUnits,
-
-          onChanged: (newValue) {
-            if (newValue != null) {
-              setState(() => _selectedDosageUnit = newValue);
-            }
-          },
+                    onChanged: (newValue) {
+                      if (newValue != null) {
+                        setState(() => _selectedDosageUnit = newValue);
+                      }
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -675,7 +693,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
             }
           },
         ),
-        const SizedBox(height: 20), _groupLabel('Kapan obat diminum?'),
+        const SizedBox(height: 14), _groupLabel('Kapan obat diminum?'),
 
         _choiceRows(
           columns: 2,
@@ -693,7 +711,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
             );
           }).toList(),
         ),
-        const SizedBox(height: 22), _groupLabel('Pola jadwal'),
+        const SizedBox(height: 14), _groupLabel('Pola jadwal'),
 
         _choiceRows(
           columns: 3,
@@ -768,7 +786,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
             },
           ),
         ],
-        const Divider(height: 36, color: Color(0xFFE3E9F1)),
+        const Divider(height: 24, color: Color(0xFFE3E9F1)),
         _groupLabel(
           _selectedFrequency == 'Sesuai Kebutuhan'
               ? 'Jam pengingat (opsional)'
@@ -847,7 +865,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
   }
 
   Widget _groupLabel(String label) => Padding(
-    padding: const EdgeInsets.only(bottom: 10),
+    padding: const EdgeInsets.only(bottom: 6),
     child: Text(label, style: heading(15)),
   );
   Widget _choiceRows({required int columns, required List<Widget> children}) {
@@ -1273,16 +1291,8 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16.0),
-        border: Border.all(color: AppColors.outlineVariant.withAlpha(60)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withAlpha(6),
-            blurRadius: 10.0,
-            offset: const Offset(0, 4),
-          ),
-        ],
       ),
-      padding: const EdgeInsets.all(16.0),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: child,
     );
   }
@@ -1344,7 +1354,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
       prefixIcon: Icon(icon, color: AppColors.textGrey, size: 20.0),
       contentPadding: const EdgeInsets.symmetric(
         horizontal: 16.0,
-        vertical: 16.0,
+        vertical: 12,
       ),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12.0),
