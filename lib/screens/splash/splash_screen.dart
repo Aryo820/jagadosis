@@ -1,10 +1,8 @@
 import 'dart:async';
 
-import 'package:aplikasi/database/preference_handler.dart';
-import 'package:aplikasi/screens/auth/login_page.dart';
-import 'package:aplikasi/screens/dashboard_page.dart';
-import 'package:flutter/material.dart';
+import 'package:aplikasi/screens/auth/auth_gate.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -18,8 +16,6 @@ class _SplashScreenState extends State<SplashScreen>
   late AnimationController _controller;
   late Animation<double> _logoScaleAnimation;
   late Animation<double> _logoFadeAnimation;
-  late Animation<double> _textFadeAnimation;
-  late Animation<Offset> _textSlideAnimation;
   late Animation<double> _taglineFadeAnimation;
   Timer? _timer;
 
@@ -32,7 +28,7 @@ class _SplashScreenState extends State<SplashScreen>
       duration: const Duration(milliseconds: 2000),
     );
 
-    // Logo scale: 0.0 -> 1.0 (with elastic out effect for premium feel)
+    // Skala logo: 0.0 -> 1.0 (dengan efek elastic out agar terasa lebih menarik)
     _logoScaleAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
@@ -40,7 +36,7 @@ class _SplashScreenState extends State<SplashScreen>
       ),
     );
 
-    // Logo fade: 0.0 -> 1.0
+    // Efek muncul (fade) logo: 0.0 -> 1.0
     _logoFadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
@@ -48,24 +44,7 @@ class _SplashScreenState extends State<SplashScreen>
       ),
     );
 
-    // App title text fade
-    _textFadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.4, 0.8, curve: Curves.easeOut),
-      ),
-    );
-
-    // App title slide up slightly
-    _textSlideAnimation =
-        Tween<Offset>(begin: const Offset(0, 0.3), end: Offset.zero).animate(
-          CurvedAnimation(
-            parent: _controller,
-            curve: const Interval(0.4, 0.8, curve: Curves.easeOutBack),
-          ),
-        );
-
-    // Tagline fade
+    // Efek muncul (fade) untuk tagline
     _taglineFadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
@@ -73,22 +52,33 @@ class _SplashScreenState extends State<SplashScreen>
       ),
     );
 
-    // Start animation
+    // Mulai animasi
     _controller.forward();
 
-    // Navigate to Login Screen after 3 seconds
+    // Pindah ke layar berikutnya setelah beberapa detik
     _timer = Timer(const Duration(seconds: 4), _navigateToHome);
   }
 
   void _navigateToHome() {
     if (!mounted) return;
-    final Widget destination = PreferenceHandler.isLogin
-        ? const DashboardPage()
-        : const LoginPage();
-
+    // pushReplacement mengganti route paling ATAS milik navigator, bukan route
+    // splash ini. Bila alarm berbunyi selagi splash tampil (aplikasi dibuka
+    // dari notifikasi alarm layar penuh), AlarmRingPage sudah didorong ke atas
+    // splash — navigasi sekarang justru akan menggantikan layar alarm itu
+    // selagi alarmnya masih berbunyi. Tunggu sampai splash kembali menjadi
+    // route teratas sebelum berpindah.
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) {
+      _timer = Timer(const Duration(seconds: 1), _navigateToHome);
+      return;
+    }
+    // Serahkan pengaturan rute ke AuthGate, yang menentukan antara Dashboard
+    // atau Login berdasarkan sesi Firebase Auth yang aktif, bukan dari penanda
+    // login lokal.
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
-        pageBuilder: (context, animation, secondaryAnimation) => destination,
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            const AuthGate(),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return FadeTransition(opacity: animation, child: child);
         },
@@ -115,14 +105,18 @@ class _SplashScreenState extends State<SplashScreen>
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              Color(0xFF0F6BD7), // Lighter medical blue gradient top
-              Color(0xFF003D7C), // Darker deep medical blue bottom
+              Color(
+                0xFF0F6BD7,
+              ), // Biru medis lebih terang di bagian atas gradien
+              Color(
+                0xFF003D7C,
+              ), // Biru medis lebih gelap di bagian bawah gradien
             ],
           ),
         ),
         child: Stack(
           children: [
-            // Decorative background patterns/glows
+            // Pola/cahaya dekoratif pada latar belakang
             Positioned(
               top: -100,
               right: -100,
@@ -147,12 +141,12 @@ class _SplashScreenState extends State<SplashScreen>
                 ),
               ),
             ),
-            // Center content
+            // Konten di tengah
             Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // Animated Logo Container
+                  // Kontainer logo dengan animasi
                   AnimatedBuilder(
                     animation: _controller,
                     builder: (context, child) {
@@ -188,7 +182,7 @@ class _SplashScreenState extends State<SplashScreen>
                   ),
                   const SizedBox(height: 24.0),
 
-                  // Animated Text (Title + Tagline)
+                  // Teks beranimasi (Judul + Tagline) — dinonaktifkan
                   // AnimatedBuilder(
                   //   animation: _controller,
                   //   builder: (context, child) {
@@ -216,7 +210,7 @@ class _SplashScreenState extends State<SplashScreen>
                   //   ),
                   // ),
 
-                  // Animated Tagline
+                  // Tagline beranimasi
                   AnimatedBuilder(
                     animation: _controller,
                     builder: (context, child) {
@@ -240,7 +234,7 @@ class _SplashScreenState extends State<SplashScreen>
               ),
             ),
 
-            // Bottom loading/branding indicator
+            // Indikator loading/branding di bagian bawah
             Positioned(
               bottom: 48.0,
               left: 0,

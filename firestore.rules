@@ -1,0 +1,29 @@
+rules_version = '2';
+
+// Security rules for JagaDosis (project: jagadosis-cfc6e).
+//
+// Ownership — every document under `users/{uid}` is private to the account
+// whose uid matches the document id. Signed-out requests are rejected, and a
+// signed-in account can read and write only its own data. Email verification
+// is not required to use the app.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Signed in and acting on their own data.
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    match /users/{uid} {
+      allow read, write: if isOwner(uid);
+
+      match /medicines/{medicineId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      match /history/{historyId} {
+        allow read, write: if isOwner(uid);
+      }
+    }
+  }
+}

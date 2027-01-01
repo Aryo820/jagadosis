@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 extension ExtendedNavigator on BuildContext {
   Future<dynamic> push(Widget page, {String? name}) async {
@@ -63,7 +63,7 @@ extension ExtendedNavigator on BuildContext {
     );
   }
 
-  void pop([result]) async {
+  void pop([Object? result]) {
     return Navigator.of(this).pop(result);
   }
 }

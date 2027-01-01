@@ -1,0 +1,124 @@
+import 'package:aplikasi/models/medicine_model.dart';
+import 'package:aplikasi/screens/meds/medicine_form_page.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:material_ui/material_ui.dart';
+
+void main() {
+  setUpAll(() async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    await initializeDateFormatting('id_ID', null);
+  });
+
+  Widget wrap(Widget child) => MaterialApp(home: child);
+
+  testWidgets(
+    'Dosis tetap saat satuan berubah dan jam terpisah dari tindakan',
+    (t) async {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(320, 844);
+      addTearDown(t.view.reset);
+      await t.pumpWidget(wrap(const MedicineFormPage()));
+      await t.pumpAndSettle();
+      expect(find.text('Mis. 1'), findsOneWidget);
+      await t.enterText(
+        find.byType(TextFormField).first,
+        'Nama obat sangat panjang untuk layar sempit',
+      );
+      await t.enterText(find.byType(TextFormField).at(1), '3');
+      await t.tap(find.text('Tablet').first);
+      await t.pumpAndSettle();
+      await t.tap(find.text('Kapsul').last);
+      await t.pumpAndSettle();
+      expect(find.text('3'), findsOneWidget);
+      final action = find.text('Ubah waktu');
+      await t.ensureVisible(action);
+      final timeRect = t.getRect(find.textContaining('8:00'));
+      expect(timeRect.overlaps(t.getRect(action)), isFalse);
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'MedicineFormPage menampilkan jadwal fleksibel, durasi, dan stok saat diaktifkan',
+    (tester) async {
+      await tester.pumpWidget(wrap(const MedicineFormPage()));
+      await tester.pumpAndSettle();
+
+      // Pola jadwal
+      expect(find.text('Pola jadwal'), findsOneWidget);
+      expect(find.text('Setiap hari'), findsOneWidget);
+      expect(find.text('Hari tertentu'), findsOneWidget);
+      expect(find.text('Atur jeda'), findsOneWidget);
+
+      // Pilih Hari Tertentu → chip hari muncul
+      await tester.ensureVisible(find.text('Hari tertentu'));
+      await tester.tap(find.text('Hari tertentu'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sen'), findsOneWidget);
+      expect(find.text('Kam'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Atur jeda'));
+      await tester.tap(find.text('Atur jeda'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ulangi setiap (hari)'), findsOneWidget);
+
+      // Durasi Pengobatan → pilih Durasi Terbatas
+      await tester.ensureVisible(find.text('Durasi terbatas'));
+      await tester.tap(find.text('Durasi terbatas'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tanggal mulai'), findsOneWidget);
+      expect(find.text('Tanggal selesai'), findsOneWidget);
+      expect(find.text('7 hari'), findsOneWidget);
+
+      // Stok Obat → aktifkan pelacakan stok
+      await tester.ensureVisible(find.text('Lacak sisa stok'));
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(find.text('Stok saat ini'), findsOneWidget);
+      expect(find.text('Per minum'), findsOneWidget);
+      expect(find.text('Ingatkan pada stok ini atau kurang'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'MedicineFormPage mode ubah mengisi ulang jadwal fleksibel, durasi, dan stok',
+    (tester) async {
+      final existing = MedicineModel(
+        id: 'edit_1',
+        medicineName: 'Amoxicillin',
+        dose: '500 Kapsul • Sesudah Makan • 2x Sehari',
+        scheduleTime: '08:00, 20:00',
+        status: 'pending, pending',
+        statusDate: '2026-12-02',
+        createdAt: DateTime(2026, 12, 1),
+        scheduleType: MedicineModel.scheduleSpecificDays,
+        scheduleDays: const [1, 4],
+        startDate: '2026-12-01',
+        endDate: '2026-12-07',
+        stock: 14,
+        stockPerDose: 2,
+        refillThreshold: 4,
+      );
+
+      await tester.pumpWidget(wrap(MedicineFormPage(medicine: existing)));
+      await tester.pumpAndSettle();
+
+      // Hari tertentu aktif → chip Sen & Kam tampil
+      expect(find.text('Sen'), findsOneWidget);
+      expect(find.text('Kam'), findsOneWidget);
+
+      // Durasi terbatas aktif → total 7 hari tampil
+      await tester.ensureVisible(find.text('Tanggal selesai'));
+      expect(find.text('Tanggal mulai'), findsOneWidget);
+      expect(find.text('Total 7 hari pengobatan'), findsOneWidget);
+
+      // Pelacakan stok aktif → angka stok terisi
+      await tester.ensureVisible(find.text('Stok saat ini'));
+      expect(find.text('14'), findsOneWidget);
+      expect(find.text('2'), findsOneWidget);
+      expect(find.text('4'), findsOneWidget);
+    },
+  );
+}

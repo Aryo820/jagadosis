@@ -3,7 +3,11 @@
 #
 
 list(APPEND FLUTTER_PLUGIN_LIST
+  audioplayers_windows
   file_selector_windows
+  firebase_core
+  cloud_firestore
+  firebase_auth
   flutter_timezone
   url_launcher_windows
 )
