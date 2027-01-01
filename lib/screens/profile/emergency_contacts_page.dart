@@ -120,7 +120,7 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
             borderRadius: BorderRadius.circular(20),
           ),
           title: Text(
-            isEdit ? 'Ubah Kontak' : 'Tambah Kontak Baru',
+            isEdit ? 'Ubah kontak' : 'Tambah kontak baru',
             style: GoogleFonts.plusJakartaSans(
               fontWeight: FontWeight.bold,
               color: ink,
@@ -249,7 +249,7 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
       backgroundColor: sheet,
       appBar: AppBar(
         title: Text(
-          'Kontak Darurat',
+          'Kontak darurat',
           style: GoogleFonts.plusJakartaSans(
             fontWeight: FontWeight.bold,
             color: ink,
@@ -284,13 +284,14 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
   }
 
   Widget _addContact() => FloatingActionButton.extended(
+    shape: actionShape,
     elevation: 0,
     onPressed: () => _showContactDialog(),
     backgroundColor: AppColors.medicalBlue,
     foregroundColor: AppColors.surfaceWhite,
     icon: const Icon(Icons.add_rounded),
     label: Text(
-      'Tambah Kontak',
+      'Tambah kontak',
       style: GoogleFonts.inter(fontWeight: FontWeight.bold),
     ),
   );
@@ -427,15 +428,6 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
                           ),
                         ),
                       ),
-
-                      const SizedBox(height: 4),
-                      Text(
-                        contact.phone,
-                        style: GoogleFonts.inter(
-                          fontSize: 13,
-                          color: AppColors.textGrey,
-                        ),
-                      ),
                     ],
                   ),
                 ),
@@ -443,17 +435,22 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
             ),
             const Divider(height: 20),
             Row(
-              mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                // Tombol panggil
-                IconButton(
-                  onPressed: () => _callNumber(contact.phone),
-                  icon: const Icon(
-                    Icons.phone_in_talk_rounded,
-                    color: AppColors.medicalBlue,
-                  ),
-                  tooltip: 'Hubungi',
+                Expanded(
+                  child: Text(contact.phone, style: clockStyle(17, color: ink)),
                 ),
+                const SizedBox(width: 8),
+                IconButton.filled(
+                  tooltip: 'Hubungi',
+                  onPressed: () => _callNumber(contact.phone),
+                  style: IconButton.styleFrom(
+                    backgroundColor: AppColors.medicalBlue,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size.square(48),
+                  ),
+                  icon: const Icon(Icons.phone_in_talk_rounded),
+                ),
+
                 // Menu (Ubah/Hapus)
                 PopupMenuButton<String>(
                   color: AppColors.surfaceWhite,

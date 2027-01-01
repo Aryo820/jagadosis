@@ -244,7 +244,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
                             // Kolom nama lengkap
                             Text(
-                              'Nama Lengkap',
+                              'Nama lengkap',
                               style: GoogleFonts.inter(
                                 fontSize: 14.0,
                                 fontWeight: FontWeight.w600,
@@ -373,7 +373,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
                             // Kolom kata sandi
                             Text(
-                              'Kata Sandi',
+                              'Kata sandi',
                               style: GoogleFonts.inter(
                                 fontSize: 14.0,
                                 fontWeight: FontWeight.w600,
@@ -476,7 +476,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                 const SizedBox(width: 4),
                                 Expanded(
                                   child: Text(
-                                    'Saya menyetujui Syarat & Ketentuan dan Kebijakan Privasi.',
+                                    'Saya telah membaca dan menyetujui kedua dokumen berikut:',
                                     style: GoogleFonts.inter(
                                       fontSize: 14,
                                       color: AppColors.textGrey,
@@ -491,6 +491,12 @@ class _RegisterPageState extends State<RegisterPage> {
                               children: [
                                 Expanded(
                                   child: TextButton(
+                                    style: TextButton.styleFrom(
+                                      minimumSize: const Size(44, 48),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 4,
+                                      ),
+                                    ),
                                     onPressed: () => context.push(
                                       const TermsAndConditionsPage(),
                                     ),
@@ -502,6 +508,12 @@ class _RegisterPageState extends State<RegisterPage> {
                                 ),
                                 Expanded(
                                   child: TextButton(
+                                    style: TextButton.styleFrom(
+                                      minimumSize: const Size(44, 48),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 4,
+                                      ),
+                                    ),
                                     onPressed: () =>
                                         context.push(const PrivacyPolicyPage()),
                                     child: const Text(

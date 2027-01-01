@@ -33,6 +33,7 @@ class _HistoryPageState extends State<HistoryPage>
   bool _isLoading = true;
   bool _failed = false;
   int _weeklyAdherence = 0;
+  int _taken = 0;
   StreakStats _streakStats = StreakStats.empty;
   CalendarViewMode _viewMode = CalendarViewMode.weekly;
 
@@ -134,6 +135,7 @@ class _HistoryPageState extends State<HistoryPage>
       if (!mounted) return;
       setState(() {
         _histories = logs;
+        _taken = takenCount;
         _weeklyAdherence = totalCount == 0
             ? 0
             : ((takenCount / totalCount) * 100).round();
@@ -254,11 +256,12 @@ class _HistoryPageState extends State<HistoryPage>
               LoadFailure(_loadHistory)
             else ...[
               FadeTransition(opacity: _fadeAnim, child: _buildDataSection()),
-              const SizedBox(height: 20),
+              const SizedBox(height: 8),
               AdherencePanel(
                 label: 'Kepatuhan',
                 percent: _weeklyAdherence,
                 total: _histories.length,
+                taken: _taken,
                 empty: 'Belum ada catatan',
               ),
               const SizedBox(height: 12),
@@ -369,7 +372,7 @@ class _HistoryPageState extends State<HistoryPage>
               },
               icon: const Icon(Icons.calendar_today_rounded, size: 16.0),
               label: Text(
-                'Hari Ini',
+                'Hari ini',
                 style: GoogleFonts.inter(fontWeight: FontWeight.w600),
               ),
               style: TextButton.styleFrom(
@@ -581,7 +584,7 @@ class _HistoryPageState extends State<HistoryPage>
                               color: isSelected
                                   ? Colors.white
                                   : isFuture
-                                  ? ink.withAlpha(100)
+                                  ? mutedInk
                                   : isToday
                                   ? AppColors.medicalBlue
                                   : ink,
@@ -727,7 +730,7 @@ class _HistoryPageState extends State<HistoryPage>
                               ? FontWeight.bold
                               : FontWeight.w600,
                           color: isFutureMonth
-                              ? ink.withAlpha(100)
+                              ? mutedInk
                               : isCurrentMonth
                               ? AppColors.medicalBlue
                               : ink,
@@ -805,7 +808,7 @@ class _HistoryPageState extends State<HistoryPage>
             _buildTimeGroupHeader(
               'Pagi',
               Icons.wb_sunny_rounded,
-              const Color(0xFFE65100),
+              const Color(0xFF943C00),
             ),
             const SizedBox(height: 8.0),
             ...morningLogs.map((log) => _buildHistoryCard(log)),
@@ -997,13 +1000,11 @@ class _HistoryPageState extends State<HistoryPage>
                   borderRadius: BorderRadius.circular(12.0),
                 ),
                 child: Text(
-                  takenCount == logs.length ? 'Lengkap' : 'Tidak Lengkap',
+                  takenCount == logs.length ? 'Lengkap' : 'Tidak lengkap',
                   style: GoogleFonts.inter(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: takenCount == logs.length
-                        ? positive
-                        : const Color(0xFFEB5757),
+                    color: takenCount == logs.length ? positive : danger,
                   ),
                 ),
               ),
@@ -1026,7 +1027,7 @@ class _HistoryPageState extends State<HistoryPage>
                       isTaken
                           ? Icons.check_circle_rounded
                           : Icons.cancel_rounded,
-                      color: isTaken ? positive : const Color(0xFFEB5757),
+                      color: isTaken ? positive : danger,
                       size: 20.0,
                     ),
                     const SizedBox(width: 10.0),
@@ -1165,52 +1166,41 @@ class _HistoryPageState extends State<HistoryPage>
               ),
             ],
           ),
-          const SizedBox(height: 14.0),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
+          const Divider(height: 20, color: AppColors.outlineVariant),
+          Row(
             children: badges.map((badge) {
-              final bgColor = badge.unlocked ? positive.withAlpha(22) : sheet;
-              final borderColor = badge.unlocked
-                  ? positive.withAlpha(90)
-                  : AppColors.outlineVariant.withAlpha(80);
               final textColor = badge.unlocked ? positive : AppColors.textGrey;
 
-              return Tooltip(
-                message: badge.title,
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: 44),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10.0,
-                    vertical: 6.0,
-                  ),
-                  decoration: BoxDecoration(
-                    color: bgColor,
-                    borderRadius: BorderRadius.circular(10.0),
-                    border: Border.all(color: borderColor),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        badge.unlocked
-                            ? Icons.emoji_events_rounded
-                            : Icons.lock_outline_rounded,
-                        size: 14.0,
-                        color: textColor,
-                      ),
-                      const SizedBox(width: 5.0),
-                      Text(
-                        '${badge.targetDays} hari',
-                        style: GoogleFonts.inter(
-                          fontSize: 13,
-                          fontWeight: badge.unlocked
-                              ? FontWeight.bold
-                              : FontWeight.w500,
+              return Expanded(
+                child: Tooltip(
+                  message: badge.title,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 44),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+
+                      children: [
+                        Icon(
+                          badge.unlocked
+                              ? Icons.emoji_events_rounded
+                              : Icons.lock_outline_rounded,
+                          size: 18,
                           color: textColor,
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 4),
+                        Text(
+                          '${badge.targetDays} hari',
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.inter(
+                            fontSize: 13,
+                            fontWeight: badge.unlocked
+                                ? FontWeight.bold
+                                : FontWeight.w500,
+                            color: textColor,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               );
@@ -1226,30 +1216,23 @@ class _HistoryPageState extends State<HistoryPage>
     required String value,
     required Color color,
   }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
-      decoration: BoxDecoration(
-        color: sheet,
-        borderRadius: BorderRadius.circular(12.0),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Text(
-            label,
-            style: GoogleFonts.inter(fontSize: 13, color: AppColors.textGrey),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Text(
+          label,
+          style: GoogleFonts.inter(fontSize: 13, color: AppColors.textGrey),
+        ),
+        const SizedBox(height: 2.0),
+        Text(
+          value,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 14.0,
+            fontWeight: FontWeight.bold,
+            color: color,
           ),
-          const SizedBox(height: 2.0),
-          Text(
-            value,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 14.0,
-              fontWeight: FontWeight.bold,
-              color: color,
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -1273,7 +1256,7 @@ class _HistoryPageState extends State<HistoryPage>
 
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 40.0),
+        padding: const EdgeInsets.symmetric(vertical: 20),
         child: Column(
           children: [
             const Icon(
@@ -1310,10 +1293,10 @@ class _HistoryPageState extends State<HistoryPage>
       padding: const EdgeInsets.only(bottom: 8.0),
       child: _buildLogCard(
         log.medicineName,
-        isMissed ? 'Obat terlewat' : 'Obat diminum tepat waktu',
+
         switch (log.status) {
           'missed' => 'Terlewat',
-          'taken' => 'Diminum',
+          'taken' => 'Diminum tepat waktu',
           _ => log.status,
         },
         timeString,
@@ -1423,7 +1406,7 @@ class _HistoryPageState extends State<HistoryPage>
             borderRadius: BorderRadius.circular(20.0),
           ),
           child: Text(
-            title.toUpperCase(),
+            title,
             style: GoogleFonts.inter(
               fontSize: 13,
               fontWeight: FontWeight.bold,
@@ -1438,13 +1421,12 @@ class _HistoryPageState extends State<HistoryPage>
 
   Widget _buildLogCard(
     String title,
-    String dosage,
+
     String status,
     String time,
     Color color,
-    IconData icon, {
-    bool isFuture = false,
-  }) {
+    IconData icon,
+  ) {
     return Container(
       padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
@@ -1480,41 +1462,23 @@ class _HistoryPageState extends State<HistoryPage>
                   style: GoogleFonts.plusJakartaSans(
                     fontWeight: FontWeight.bold,
                     fontSize: 16.0,
-                    color: isFuture ? ink.withAlpha(150) : ink,
+                    color: ink,
                   ),
                 ),
                 const SizedBox(height: 2.0),
                 Text(
-                  dosage,
+                  status,
                   style: GoogleFonts.inter(
-                    fontSize: 13,
-                    color: AppColors.textGrey,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: color,
                   ),
                 ),
               ],
             ),
           ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                status,
-                style: GoogleFonts.inter(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
-                  color: color,
-                ),
-              ),
-              const SizedBox(height: 2.0),
-              Text(
-                time,
-                style: GoogleFonts.inter(
-                  fontSize: 13,
-                  color: AppColors.textGrey,
-                ),
-              ),
-            ],
-          ),
+          const SizedBox(width: 10),
+          Text(time, style: clockStyle(16, color: ink)),
         ],
       ),
     );

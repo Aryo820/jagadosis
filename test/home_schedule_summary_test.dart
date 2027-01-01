@@ -68,6 +68,7 @@ void main() {
 
         expect(summary.activeTodayCount, 1);
         expect(summary.totalSlotsToday, 2);
+        expect(summary.takenSlotsToday, 1);
         expect(summary.adherencePercent, 50);
         expect(summary.nextPendingSlot?.medicine.id, 'daily');
         expect(summary.nextPendingSlot?.time, '20:00');
@@ -97,6 +98,7 @@ void main() {
 
         expect(summary.activeTodayCount, 0);
         expect(summary.totalSlotsToday, 0);
+        expect(summary.takenSlotsToday, 0);
         expect(summary.nextPendingSlot, isNull);
         expect(summary.adherencePercent, 0);
       },

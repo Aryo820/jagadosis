@@ -112,7 +112,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
       backgroundColor: sheet,
       appBar: AppBar(
         title: Text(
-          'Pengaturan Notifikasi',
+          'Pengaturan notifikasi',
           style: GoogleFonts.plusJakartaSans(
             fontWeight: FontWeight.bold,
             color: ink,
@@ -165,7 +165,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                   ),
                 ),
                 title: Text(
-                  'Aktifkan Pengingat',
+                  'Aktifkan pengingat',
                   style: GoogleFonts.plusJakartaSans(
                     fontWeight: FontWeight.bold,
                     color: ink,
@@ -232,7 +232,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                               ),
                             ),
                             title: Text(
-                              'Suara Alarm',
+                              'Suara alarm',
                               style: GoogleFonts.plusJakartaSans(
                                 fontWeight: FontWeight.bold,
                                 color: ink,
@@ -309,7 +309,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                               ),
                             ),
                             title: Text(
-                              'Nada Dering',
+                              'Nada dering',
                               style: GoogleFonts.plusJakartaSans(
                                 fontWeight: FontWeight.bold,
                                 color: ink,
@@ -345,68 +345,71 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                       ),
                     ),
                     const SizedBox(height: 12.0),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 12,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceWhite,
-                        borderRadius: BorderRadius.circular(16.0),
-                        border: Border.all(
-                          color: AppColors.outlineVariant.withAlpha(50),
+                    Material(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withAlpha(5),
-                            blurRadius: 8.0,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Jeda Pengingat',
-                            style: GoogleFonts.plusJakartaSans(
-                              fontWeight: FontWeight.bold,
-                              color: ink,
-                              fontSize: 15,
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Jeda alarm',
+                                    style: GoogleFonts.plusJakartaSans(
+                                      fontWeight: FontWeight.bold,
+                                      color: ink,
+                                      fontSize: 15,
+                                    ),
+                                  ),
+                                  Text(
+                                    'Jika obat belum diminum',
+                                    style: GoogleFonts.inter(
+                                      color: AppColors.textGrey,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                          Text(
-                            'Ulangi alarm jika belum diminum',
-                            style: GoogleFonts.inter(
-                              color: AppColors.textGrey,
-                              fontSize: 13,
+                            const SizedBox(width: 10),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                              ),
+                              decoration: BoxDecoration(
+                                color: sheet,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: DropdownButton<int>(
+                                value: _snoozeMinutes,
+                                underline: const SizedBox(),
+                                icon: const Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                  color: AppColors.textGrey,
+                                ),
+                                dropdownColor: AppColors.surfaceWhite,
+                                style: GoogleFonts.inter(
+                                  color: AppColors.medicalBlue,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14,
+                                ),
+                                items: _snoozeOptions.map((opt) {
+                                  return DropdownMenuItem<int>(
+                                    value: opt,
+                                    child: Text('$opt menit'),
+                                  );
+                                }).toList(),
+                                onChanged: _updateSnooze,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 8),
-
-                          DropdownButton<int>(
-                            isExpanded: true,
-                            value: _snoozeMinutes,
-                            underline: const SizedBox(),
-                            icon: const Icon(
-                              Icons.keyboard_arrow_down_rounded,
-                              color: AppColors.textGrey,
-                            ),
-                            dropdownColor: AppColors.surfaceWhite,
-                            style: GoogleFonts.inter(
-                              color: AppColors.medicalBlue,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                            ),
-                            items: _snoozeOptions.map((opt) {
-                              return DropdownMenuItem<int>(
-                                value: opt,
-                                child: Text('$opt Menit'),
-                              );
-                            }).toList(),
-                            onChanged: _updateSnooze,
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ],

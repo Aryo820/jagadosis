@@ -37,6 +37,7 @@ class HomeDoseSlot {
 class HomeScheduleSummary {
   final int activeTodayCount;
   final int totalSlotsToday;
+  final int takenSlotsToday;
   final int adherencePercent;
   final HomeDoseSlot? nextPendingSlot;
   final List<MedicineModel> lowStockMedicines;
@@ -44,6 +45,7 @@ class HomeScheduleSummary {
   const HomeScheduleSummary({
     required this.activeTodayCount,
     required this.totalSlotsToday,
+    required this.takenSlotsToday,
     required this.adherencePercent,
     required this.nextPendingSlot,
     required this.lowStockMedicines,
@@ -103,6 +105,7 @@ HomeScheduleSummary computeHomeScheduleSummary(
   return HomeScheduleSummary(
     activeTodayCount: activeToday.length,
     totalSlotsToday: totalCount,
+    takenSlotsToday: takenCount,
     adherencePercent: adherence,
     nextPendingSlot: nextPending,
     lowStockMedicines: lowStock,
@@ -143,6 +146,7 @@ class _HomePageState extends State<HomePage> {
   bool _failed = false;
   bool _isLoading = true;
   int _total = 0;
+  int _taken = 0;
   int _activeTodayCount = 0;
   HomeDoseSlot? _nextPendingSlot;
   int _adherencePercent = 0;
@@ -324,6 +328,7 @@ class _HomePageState extends State<HomePage> {
         _medicines = list;
         _failed = false;
         _total = summary.totalSlotsToday;
+        _taken = summary.takenSlotsToday;
         _activeTodayCount = summary.activeTodayCount;
         _nextPendingSlot = summary.nextPendingSlot;
         _adherencePercent = summary.adherencePercent;
@@ -440,7 +445,7 @@ class _HomePageState extends State<HomePage> {
               // Bagian sapaan
               const SizedBox(height: 8.0),
               Text(
-                'Selamat ${_getGreeting()}, ${PreferenceHandler.userName}',
+                'Selamat ${_getGreeting().toLowerCase()}, ${PreferenceHandler.userName}',
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 21,
                   fontWeight: FontWeight.bold,
@@ -481,6 +486,7 @@ class _HomePageState extends State<HomePage> {
                   label: 'Kepatuhan hari ini',
                   percent: _adherencePercent,
                   total: _total,
+                  taken: _taken,
                   empty: 'Belum ada jadwal',
                 ),
                 const SizedBox(height: 12),
@@ -528,19 +534,22 @@ class _HomePageState extends State<HomePage> {
             style: GoogleFonts.inter(fontSize: 13, color: AppColors.textGrey),
           ),
           const SizedBox(height: 16.0),
-          ElevatedButton(
+          ElevatedButton.icon(
             onPressed: widget.onAddMedTap,
             style: ElevatedButton.styleFrom(
-              minimumSize: const Size(190, 48),
+              minimumSize: const Size(160, 56),
+              textStyle: GoogleFonts.inter(
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+              ),
               elevation: 0,
               side: BorderSide.none,
               backgroundColor: AppColors.medicalBlue,
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8.0),
-              ),
+              shape: actionShape,
             ),
-            child: const Text('Tambah Obat'),
+            icon: const Icon(Icons.add_rounded),
+            label: const Text('Tambah obat'),
           ),
         ],
       ),
@@ -776,9 +785,9 @@ class _HomePageState extends State<HomePage> {
 
     final dosage = parts.isNotEmpty ? parts[0] : medicine.dose;
     final form = isOldFormat ? parts[1] : '';
-    final relation = isOldFormat
-        ? parts[2]
-        : (parts.length > 1 ? parts[1] : '');
+    final relation = medicineLabel(
+      isOldFormat ? parts[2] : (parts.length > 1 ? parts[1] : ''),
+    );
 
     IconData icon = Icons.medication_rounded;
     final checkText = (form.isNotEmpty ? form : dosage).toLowerCase();
@@ -867,7 +876,7 @@ class _HomePageState extends State<HomePage> {
               ),
               icon: const Icon(Icons.check_circle_outline_rounded),
               label: Text(
-                'Sudah diminum',
+                'Tandai sudah diminum',
                 style: GoogleFonts.inter(
                   fontWeight: FontWeight.bold,
                   fontSize: 14.0,

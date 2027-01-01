@@ -84,7 +84,7 @@ class _MedsPageState extends State<MedsPage> {
             borderRadius: BorderRadius.circular(20.0),
           ),
           title: Text(
-            'Isi Ulang Stok',
+            'Isi ulang stok',
             style: GoogleFonts.plusJakartaSans(
               fontWeight: FontWeight.bold,
               color: ink,
@@ -201,7 +201,7 @@ class _MedsPageState extends State<MedsPage> {
 
               children: [
                 Text(
-                  'Daftar Obat Aktif',
+                  'Daftar obat aktif',
                   style: GoogleFonts.plusJakartaSans(
                     fontWeight: FontWeight.bold,
                     fontSize: 20.0,
@@ -219,7 +219,7 @@ class _MedsPageState extends State<MedsPage> {
                       borderRadius: BorderRadius.circular(20.0),
                     ),
                     child: Text(
-                      '${activeMeds.length} OBAT',
+                      '${activeMeds.length} obat',
                       style: GoogleFonts.inter(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
@@ -266,7 +266,7 @@ class _MedsPageState extends State<MedsPage> {
                   spacing: 12,
                   children: [
                     Text(
-                      'Pengobatan Selesai',
+                      'Pengobatan selesai',
                       style: GoogleFonts.plusJakartaSans(
                         fontWeight: FontWeight.bold,
                         fontSize: 16.0,
@@ -283,7 +283,7 @@ class _MedsPageState extends State<MedsPage> {
                         borderRadius: BorderRadius.circular(20.0),
                       ),
                       child: Text(
-                        '${finishedMeds.length} SELESAI',
+                        '${finishedMeds.length} selesai',
                         style: GoogleFonts.inter(
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
@@ -308,6 +308,7 @@ class _MedsPageState extends State<MedsPage> {
   }
 
   Widget _addButton() => FloatingActionButton.extended(
+    shape: actionShape,
     elevation: 0,
     onPressed: () async {
       final result = await Navigator.push(
@@ -322,7 +323,7 @@ class _MedsPageState extends State<MedsPage> {
     foregroundColor: AppColors.surfaceWhite,
     icon: const Icon(Icons.add_rounded),
     label: Text(
-      'Tambah Obat',
+      'Tambah obat',
       style: GoogleFonts.inter(fontWeight: FontWeight.bold),
     ),
   );
@@ -362,7 +363,7 @@ class _MedsPageState extends State<MedsPage> {
         ? '$dosage${form.isNotEmpty ? ' • 1 $form' : ''}'
         : dosage;
     final instructionText =
-        '${frequency.isNotEmpty ? frequency : '1x Sehari'}${relation.isNotEmpty ? ' • $relation' : ''}';
+        '${medicineLabel(frequency.isNotEmpty ? frequency : '1x Sehari')}${relation.isNotEmpty ? ' • ${medicineLabel(relation)}' : ''}';
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12.0),
@@ -661,7 +662,7 @@ class _MedsPageState extends State<MedsPage> {
                             ),
                             const SizedBox(width: 4.0),
                             Text(
-                              'Isi Ulang Stok',
+                              'Isi ulang stok',
                               style: GoogleFonts.inter(
                                 fontSize: 13,
                                 fontWeight: FontWeight.bold,
@@ -706,7 +707,7 @@ class _MedsPageState extends State<MedsPage> {
                                   color: positive,
                                 ),
                                 title: Text(
-                                  'Isi Ulang Stok',
+                                  'Isi ulang stok',
                                   style: GoogleFonts.inter(
                                     color: positive,
                                     fontWeight: FontWeight.bold,
@@ -724,7 +725,7 @@ class _MedsPageState extends State<MedsPage> {
                                 color: Colors.redAccent,
                               ),
                               title: Text(
-                                'Hapus Obat',
+                                'Hapus obat',
                                 style: GoogleFonts.inter(
                                   color: Colors.redAccent,
                                   fontWeight: FontWeight.bold,
@@ -737,7 +738,7 @@ class _MedsPageState extends State<MedsPage> {
                                   context: context,
                                   builder: (BuildContext context) {
                                     return AlertDialog(
-                                      title: const Text('Hapus Obat'),
+                                      title: const Text('Hapus obat'),
                                       content: Text(
                                         'Apakah Anda yakin ingin menghapus "$name"?',
                                       ),
@@ -771,7 +772,7 @@ class _MedsPageState extends State<MedsPage> {
                                 color: AppColors.medicalBlue,
                               ),
                               title: Text(
-                                'Ubah Obat',
+                                'Ubah obat',
                                 style: GoogleFonts.inter(
                                   color: AppColors.medicalBlue,
                                   fontWeight: FontWeight.bold,

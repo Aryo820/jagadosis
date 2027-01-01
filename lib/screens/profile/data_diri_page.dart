@@ -148,7 +148,7 @@ class _DataDiriPageState extends State<DataDiriPage> {
       backgroundColor: sheet,
       appBar: AppBar(
         title: Text(
-          'Data Diri',
+          'Data diri',
           style: GoogleFonts.plusJakartaSans(
             fontWeight: FontWeight.bold,
             color: ink,
@@ -173,7 +173,7 @@ class _DataDiriPageState extends State<DataDiriPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Informasi Pribadi',
+                'Informasi pribadi',
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 16.0,
                   fontWeight: FontWeight.bold,
@@ -202,7 +202,7 @@ class _DataDiriPageState extends State<DataDiriPage> {
                     // Nama Lengkap
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: Text('Nama Lengkap', style: heading(14)),
+                      child: Text('Nama lengkap', style: heading(14)),
                     ),
                     const SizedBox(height: 8),
                     TextFormField(
@@ -210,6 +210,7 @@ class _DataDiriPageState extends State<DataDiriPage> {
                       style: GoogleFonts.inter(color: ink),
                       decoration: _buildInputDecoration(
                         icon: Icons.person_outline_rounded,
+                        hint: 'Masukkan nama',
                       ),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
@@ -222,25 +223,16 @@ class _DataDiriPageState extends State<DataDiriPage> {
                     // Email (hanya baca / tidak bisa diubah)
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: Text('Alamat Email', style: heading(14)),
+                      child: Text('Alamat email', style: heading(14)),
                     ),
                     const SizedBox(height: 8),
-                    TextFormField(
-                      initialValue: PreferenceHandler.userEmail,
-                      enabled: false,
-                      readOnly: true,
-                      maxLines: null,
-                      style: GoogleFonts.inter(color: AppColors.textGrey),
-                      decoration: _buildInputDecoration(
-                        icon: Icons.email_outlined,
-                        helperText: 'Email tidak dapat diubah',
-                      ),
-                    ),
+                    _email(PreferenceHandler.userEmail),
+
                     const SizedBox(height: 16.0),
                     // Tanggal Lahir
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: Text('Tanggal Lahir', style: heading(14)),
+                      child: Text('Tanggal lahir', style: heading(14)),
                     ),
                     const SizedBox(height: 8),
                     TextFormField(
@@ -250,6 +242,7 @@ class _DataDiriPageState extends State<DataDiriPage> {
                       style: GoogleFonts.inter(color: ink),
                       decoration: _buildInputDecoration(
                         icon: Icons.calendar_month_outlined,
+                        hint: 'Pilih tanggal',
                         suffixIcon: const Icon(
                           Icons.keyboard_arrow_down_rounded,
                           color: AppColors.textGrey,
@@ -260,11 +253,15 @@ class _DataDiriPageState extends State<DataDiriPage> {
                     // Jenis Kelamin
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: Text('Jenis Kelamin', style: heading(14)),
+                      child: Text('Jenis kelamin', style: heading(14)),
                     ),
                     const SizedBox(height: 8),
                     DropdownButtonFormField<String>(
                       isExpanded: true,
+                      hint: Text(
+                        'Pilih jenis kelamin',
+                        style: GoogleFonts.inter(color: mutedInk, fontSize: 14),
+                      ),
                       icon: const Icon(
                         Icons.keyboard_arrow_down_rounded,
                         color: AppColors.textGrey,
@@ -292,7 +289,7 @@ class _DataDiriPageState extends State<DataDiriPage> {
               ),
               const SizedBox(height: 24.0),
               Text(
-                'Informasi Medis',
+                'Informasi medis',
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 16.0,
                   fontWeight: FontWeight.bold,
@@ -321,11 +318,15 @@ class _DataDiriPageState extends State<DataDiriPage> {
                     // Golongan Darah
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: Text('Golongan Darah', style: heading(14)),
+                      child: Text('Golongan darah', style: heading(14)),
                     ),
                     const SizedBox(height: 8),
                     DropdownButtonFormField<String>(
                       isExpanded: true,
+                      hint: Text(
+                        'Pilih golongan',
+                        style: GoogleFonts.inter(color: mutedInk, fontSize: 14),
+                      ),
                       icon: const Icon(
                         Icons.keyboard_arrow_down_rounded,
                         color: AppColors.textGrey,
@@ -355,7 +356,7 @@ class _DataDiriPageState extends State<DataDiriPage> {
                     Align(
                       alignment: Alignment.centerLeft,
                       child: Text(
-                        'Riwayat Alergi / Kondisi Medis',
+                        'Riwayat alergi / kondisi medis',
                         style: heading(14),
                       ),
                     ),
@@ -366,13 +367,14 @@ class _DataDiriPageState extends State<DataDiriPage> {
                       style: GoogleFonts.inter(color: ink),
                       decoration: _buildInputDecoration(
                         icon: Icons.warning_amber_rounded,
+                        hint: 'Tulis alergi atau kondisi medis',
                         alignLabelWithHint: true,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 32.0),
+              const SizedBox(height: 20),
               // Tombol simpan
               SizedBox(
                 width: double.infinity,
@@ -399,7 +401,7 @@ class _DataDiriPageState extends State<DataDiriPage> {
                           ),
                         )
                       : Text(
-                          'Simpan Perubahan',
+                          'Simpan perubahan',
                           style: GoogleFonts.inter(
                             fontSize: 16.0,
                             fontWeight: FontWeight.bold,
@@ -415,15 +417,57 @@ class _DataDiriPageState extends State<DataDiriPage> {
     );
   }
 
+  Widget _email(String address) {
+    // Titik pemenggalan hanya untuk tampilan, bukan nilai profil atau pembaca layar.
+    final display = address.replaceAllMapped(
+      RegExp(r'[.@]'),
+      (match) => '${match[0]}\u200b',
+    );
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: sheet,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            display.isEmpty ? 'Belum tersedia' : display,
+            key: const Key('profile-email'),
+            semanticsLabel: address.isEmpty ? null : address,
+            style: GoogleFonts.inter(color: ink, fontSize: 15, height: 1.5),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              const Icon(Icons.lock_outline_rounded, size: 16, color: mutedInk),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Email tidak dapat diubah',
+                  style: GoogleFonts.inter(color: mutedInk, fontSize: 13),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   InputDecoration _buildInputDecoration({
     required IconData icon,
-    String? helperText,
+    String? hint,
     Widget? suffixIcon,
     bool alignLabelWithHint = false,
   }) {
     return InputDecoration(
-      helperText: helperText,
-      helperStyle: GoogleFonts.inter(color: AppColors.textGrey, fontSize: 13),
+      hintText: hint,
+      hintMaxLines: 2,
+      hintStyle: GoogleFonts.inter(color: mutedInk, fontSize: 14),
+
       alignLabelWithHint: alignLabelWithHint,
 
       prefixIcon: Icon(icon, color: AppColors.medicalBlue, size: 20),

@@ -541,7 +541,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Ringkasan Medis',
+                      'Ringkasan medis',
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 14.0,
                         fontWeight: FontWeight.bold,
@@ -553,7 +553,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       children: [
                         Expanded(
                           child: _buildMedicalDetailItem(
-                            'Golongan Darah',
+                            'Golongan darah',
                             PreferenceHandler.userBloodType.isNotEmpty
                                 ? PreferenceHandler.userBloodType
                                 : '-',
@@ -569,7 +569,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         const SizedBox(width: 16),
                         Expanded(
                           child: _buildMedicalDetailItem(
-                            'Tanggal Lahir',
+                            'Tanggal lahir',
                             PreferenceHandler.userBirthDate.isNotEmpty
                                 ? PreferenceHandler.userBirthDate
                                 : '-',
@@ -597,7 +597,7 @@ class _ProfilePageState extends State<ProfilePage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Alergi / Kondisi Medis',
+                                  'Alergi / kondisi medis',
                                   style: GoogleFonts.inter(
                                     fontSize: 13,
                                     color: AppColors.textGrey,
@@ -631,7 +631,7 @@ class _ProfilePageState extends State<ProfilePage> {
               child: Column(
                 children: [
                   _buildSettingCard(
-                    'Data Diri',
+                    'Data diri',
                     'Informasi pribadi dan rekam medis',
                     Icons.person_outline_rounded,
                     AppColors.medicalBlue,
@@ -654,7 +654,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     color: sheet,
                   ),
                   _buildSettingCard(
-                    'Pengaturan Notifikasi',
+                    'Pengaturan notifikasi',
                     'Atur pengingat obat dan alarm',
                     Icons.notifications_active_outlined,
                     positive,
@@ -675,7 +675,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     color: sheet,
                   ),
                   _buildSettingCard(
-                    'Kontak Darurat',
+                    'Kontak darurat',
                     'Nomor penting dan dokter keluarga',
                     Icons.emergency_outlined,
                     const Color(0xFFEB5757),
@@ -695,7 +695,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     color: sheet,
                   ),
                   _buildSettingCard(
-                    'Pusat Bantuan',
+                    'Pusat bantuan',
                     'FAQ dan panduan penggunaan aplikasi',
                     Icons.help_center_outlined,
                     AppColors.textGrey,
@@ -751,12 +751,10 @@ class _ProfilePageState extends State<ProfilePage> {
                     ),
                   );
                 },
-                style: TextButton.styleFrom(
-                  foregroundColor: const Color(0xFFEB5757),
-                ),
+                style: TextButton.styleFrom(foregroundColor: danger),
                 icon: const Icon(Icons.delete_forever_rounded, size: 18.0),
                 label: Text(
-                  'Hapus Akun',
+                  'Hapus akun',
                   style: GoogleFonts.inter(
                     fontSize: 14.0,
                     fontWeight: FontWeight.w600,

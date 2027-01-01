@@ -23,7 +23,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-// rtk proxy flutter test --dart-define=REVIEW=putaran1 test/visual_review_test.dart
+// rtk proxy flutter test --dart-define=REVIEW=putaran2 test/visual_review_test.dart
 // PNG memakai build/{Inter,PlusJakartaSans}.ttf; tes biasa bisa memakai Roboto SDK.
 const version = String.fromEnvironment('REVIEW');
 const frame = Key('review');
@@ -169,6 +169,14 @@ DashboardPage dashboard(bool filled) => DashboardPage(
   now: () => today,
 );
 
+void checkContrast(Color foreground, Color background) {
+  final ink = Color.alphaBlend(foreground, background);
+  expect(
+    (background.computeLuminance() + .05) / (ink.computeLuminance() + .05),
+    greaterThanOrEqualTo(4.5),
+  );
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
@@ -223,7 +231,7 @@ void main() {
       await t.tap(find.text('Obat').last);
       await t.pumpAndSettle();
       expect(find.text('Coba lagi'), findsOneWidget);
-      expect(find.text('0 OBAT'), findsNothing);
+      expect(find.text('0 obat'), findsNothing);
     });
     for (final filled in [false, true]) {
       testWidgets('Dashboard $width $filled', (t) async {
@@ -251,14 +259,27 @@ void main() {
             );
             expect(tabs.toSet(), hasLength(1));
             expect(find.textContaining('Meds'), findsNothing);
+            if (filled) {
+              expect(find.text('0 dari 2 dosis diminum'), findsOneWidget);
+              expect(find.text('Tandai sudah diminum'), findsOneWidget);
+            }
             expect(
               t.getTopLeft(find.text('Jadwal hari ini')).dy,
               lessThan(t.getTopLeft(find.text('Pencapaian')).dy),
             );
           }
           if (label == 'Riwayat') {
+            if (filled) {
+              expect(find.text('Terlewat'), findsOneWidget);
+              expect(find.textContaining('Obat terlewat'), findsNothing);
+              final morning = t.widget<Text>(find.text('Pagi')).style!.color!;
+              checkContrast(
+                morning,
+                Color.alphaBlend(morning.withAlpha(25), Colors.white),
+              );
+            }
             expect(
-              t.getTopLeft(find.text('Hari Ini')).dy,
+              t.getTopLeft(find.text('Hari ini')).dy,
               lessThan(t.getTopLeft(find.text('Pencapaian')).dy),
             );
           }
@@ -271,12 +292,31 @@ void main() {
               await t.pumpAndSettle();
               await checkLayout(t);
               expect(find.text('Coba lagi'), findsNothing);
+              final future = t.widget<Text>(
+                find.text(mode == 'Bulanan' ? '21' : 'Feb').first,
+              );
+              checkContrast(future.style!.color!, const Color(0xFFF4F7FC));
+              if (filled) {
+                final status = t
+                    .widget<Text>(find.text('Tidak lengkap'))
+                    .style!
+                    .color!;
+                checkContrast(
+                  status,
+                  Color.alphaBlend(const Color(0x14EB5757), Colors.white),
+                );
+              }
               if (filled) await capturePage(t, mode);
             }
           }
           if (label == 'Profil') {
-            await t.ensureVisible(find.text('Kontak Darurat'));
-            await t.tap(find.text('Kontak Darurat'));
+            final delete = t.element(find.text('Hapus akun'));
+            checkContrast(
+              DefaultTextStyle.of(delete).style.color!,
+              const Color(0xFFF4F7FC),
+            );
+            await t.ensureVisible(find.text('Kontak darurat'));
+            await t.tap(find.text('Kontak darurat'));
             await t.pumpAndSettle();
             expect(find.byType(EmergencyContactsPage), findsOneWidget);
           }
@@ -305,17 +345,50 @@ void main() {
         await capturePage(t, entry.key);
         await checkLayout(t);
         if (entry.key == 'Data') {
-          expect(find.text('Riwayat Alergi / Kondisi Medis'), findsOneWidget);
-          final field = t.widget<TextField>(
-            find.ancestor(
-              of: find.text(email),
-              matching: find.byType(TextField),
-            ),
+          expect(find.text('Riwayat alergi / kondisi medis'), findsOneWidget);
+          final address = find.byKey(const Key('profile-email'));
+          final text = t.widget<Text>(address);
+          expect(text.data!.replaceAll('\u200b', ''), email);
+          expect(text.semanticsLabel, email);
+          expect(PreferenceHandler.userEmail, email);
+          expect(
+            find.ancestor(of: address, matching: find.byType(EditableText)),
+            findsNothing,
           );
-          expect(field.enabled, isFalse);
-          expect(field.maxLines, isNull);
+          expect(find.text('Pilih tanggal'), findsOneWidget);
+        }
+        if (entry.key == 'Edit' || entry.key == 'Tambah') {
+          expect(find.text('08:00'), findsOneWidget);
+          if (entry.key == 'Edit') expect(find.text('20:00'), findsOneWidget);
+          final first = t.getRect(find.text('Sebelum makan'));
+          final second = t.getRect(find.text('Sesudah makan'));
+          expect(first.center.dy, closeTo(second.center.dy, 1));
+          expect(
+            t.getCenter(find.text('Tiap X hari')).dy,
+            closeTo(t.getCenter(find.text('Setiap hari')).dy, 1),
+          );
+        }
+        if (entry.key == 'Kontak-isi') {
+          expect(
+            t.getCenter(find.text('0000000000')).dy,
+            closeTo(t.getCenter(find.byTooltip('Hubungi')).dy, 1),
+          );
         }
         if (entry.key == 'Daftar') {
+          for (final label in ['Syarat & Ketentuan', 'Kebijakan Privasi']) {
+            expect(find.textContaining(label), findsOneWidget);
+            expect(
+              t
+                  .getSize(
+                    find.ancestor(
+                      of: find.text(label),
+                      matching: find.byType(TextButton),
+                    ),
+                  )
+                  .height,
+              greaterThanOrEqualTo(44),
+            );
+          }
           final submit = find.ancestor(
             of: find.text('Daftar'),
             matching: find.byType(ElevatedButton),
@@ -329,7 +402,8 @@ void main() {
         if (entry.key == 'Bantuan') {
           await t.tap(find.byType(ExpansionTile).first);
           await t.pumpAndSettle();
-          expect(find.textContaining('Anda dapat membuka tab'), findsOneWidget);
+          expect(find.textContaining('Buka tab'), findsOneWidget);
+          expect(find.textContaining('v1.0.0'), findsNothing);
           await capturePage(t, 'Bantuan-terbuka');
         }
         if (entry.key == 'Notifikasi') {
@@ -337,12 +411,12 @@ void main() {
           await t.ensureVisible(menu);
           await t.tap(menu);
           await t.pumpAndSettle();
-          expect(find.textContaining('Menit').hitTestable(), findsWidgets);
-          final item = find.textContaining('Menit').hitTestable().last;
+          expect(find.textContaining('menit').hitTestable(), findsWidgets);
+          final item = find.textContaining('menit').hitTestable().last;
           final value = t.widget<Text>(item).data!;
           await t.tap(item);
           await t.pumpAndSettle();
-          expect(value, '${PreferenceHandler.notificationSnooze} Menit');
+          expect(value, '${PreferenceHandler.notificationSnooze} menit');
         }
         expect(t.takeException(), isNull);
       });

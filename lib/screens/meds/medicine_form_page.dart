@@ -546,7 +546,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          widget.isEditing ? 'Ubah Obat' : 'Tambah Obat',
+          widget.isEditing ? 'Ubah obat' : 'Tambah obat',
           style: GoogleFonts.plusJakartaSans(
             fontSize: 20.0,
             fontWeight: FontWeight.bold,
@@ -564,25 +564,25 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Bagian 1: Informasi Dasar
-                _buildSectionHeader('Informasi Dasar'),
+                _buildSectionHeader('Informasi dasar'),
                 const SizedBox(height: 12.0),
                 _buildCard(child: _buildBasicInfoSection()),
                 const SizedBox(height: 24.0),
 
                 // Bagian 2: Aturan Pakai & Waktu
-                _buildSectionHeader('Aturan Pakai & Waktu'),
+                _buildSectionHeader('Aturan pakai & waktu'),
                 const SizedBox(height: 12.0),
                 _buildCard(child: _buildScheduleSection()),
                 const SizedBox(height: 24.0),
 
                 // Bagian 3: Durasi Pengobatan
-                _buildSectionHeader('Durasi Pengobatan'),
+                _buildSectionHeader('Durasi pengobatan'),
                 const SizedBox(height: 12.0),
                 _buildCard(child: _buildDurationSection()),
                 const SizedBox(height: 24.0),
 
                 // Bagian 4: Stok Obat (Opsional)
-                _buildSectionHeader('Stok Obat (Opsional)'),
+                _buildSectionHeader('Stok obat (opsional)'),
                 const SizedBox(height: 12.0),
                 _buildCard(child: _buildStockSection()),
                 const SizedBox(height: 24.0),
@@ -607,7 +607,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Nama Obat
-        _buildLabel('Nama Obat'),
+        _buildLabel('Nama obat'),
         TextFormField(
           controller: _nameController,
           maxLines: null,
@@ -678,55 +678,38 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
         const SizedBox(height: 16.0),
 
         // Hubungan dengan Makanan
-        _buildLabel('Hubungan dengan Makanan'),
-        Wrap(
-          spacing: 8.0,
-          runSpacing: 8.0,
+        _buildLabel('Hubungan dengan makanan'),
+        _choiceRows(
+          columns: 2,
           children: _foodRelations.map((relation) {
             final isSelected = _selectedFoodRelation == relation;
-            return ChoiceChip(
-              label: Text(relation),
+            return _choice(
+              label: medicineLabel(relation),
+
               selected: isSelected,
               onSelected: (selected) {
                 if (selected) {
                   setState(() => _selectedFoodRelation = relation);
                 }
               },
-              selectedColor: _selectedColor.withAlpha(40),
-              labelStyle: GoogleFonts.inter(
-                fontSize: 13.0,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                color: isSelected ? _selectedColor : AppColors.textGrey,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10.0),
-                side: BorderSide(
-                  color: isSelected
-                      ? _selectedColor
-                      : AppColors.outlineVariant.withAlpha(150),
-                  width: isSelected ? 1.5 : 1.0,
-                ),
-              ),
-              showCheckmark: false,
-              backgroundColor: Colors.transparent,
             );
           }).toList(),
         ),
         const SizedBox(height: 16.0),
 
         // Pola Jadwal (Fleksibel)
-        _buildLabel('Pola Jadwal'),
-        Wrap(
-          spacing: 8.0,
-          runSpacing: 8.0,
+        _buildLabel('Pola jadwal'),
+        _choiceRows(
+          columns: 3,
+
           children: [
-            _buildScheduleTypeChip('Setiap Hari', MedicineModel.scheduleDaily),
+            _buildScheduleTypeChip('Setiap hari', MedicineModel.scheduleDaily),
             _buildScheduleTypeChip(
-              'Hari Tertentu',
+              'Hari tertentu',
               MedicineModel.scheduleSpecificDays,
             ),
             _buildScheduleTypeChip(
-              'Tiap X Hari',
+              'Tiap X hari',
               MedicineModel.scheduleInterval,
             ),
           ],
@@ -797,12 +780,15 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
         // Waktu Konsumsi (Alarm)
         _buildLabel(
           _selectedFrequency == 'Sesuai Kebutuhan'
-              ? 'Waktu Konsumsi (Opsional)'
-              : 'Waktu Konsumsi (Alarm)',
+              ? 'Waktu konsumsi (opsional)'
+              : 'Waktu konsumsi (alarm)',
         ),
         Column(
           children: List.generate(_selectedTimes.length, (index) {
-            final timeStr = _selectedTimes[index].format(context);
+            final timeStr = MaterialLocalizations.of(context).formatTimeOfDay(
+              _selectedTimes[index],
+              alwaysUse24HourFormat: true,
+            );
             return Padding(
               padding: const EdgeInsets.only(bottom: 8.0),
               child: InkWell(
@@ -850,7 +836,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
                       ),
 
                       Text(
-                        'Ubah Waktu',
+                        'Ubah waktu',
                         style: GoogleFonts.inter(
                           color: AppColors.medicalBlue,
                           fontSize: 13.0,
@@ -868,10 +854,68 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
     );
   }
 
-  ChoiceChip _buildScheduleTypeChip(String label, String type) {
+  Widget _choiceRows({required int columns, required List<Widget> children}) {
+    return Column(
+      spacing: 8,
+      children: [
+        for (int start = 0; start < children.length; start += columns)
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 6,
+              children: [
+                for (final choice in children.skip(start).take(columns))
+                  Expanded(child: choice),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _choice({
+    required String label,
+    required bool selected,
+    required ValueChanged<bool> onSelected,
+  }) {
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Material(
+        color: selected ? const Color(0xFFE4EFFF) : Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: BorderSide(
+            color: selected ? _selectedColor : AppColors.outlineVariant,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => onSelected(!selected),
+          child: Container(
+            alignment: Alignment.center,
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 7),
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.inter(
+                fontSize: 13,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: selected ? _selectedColor : AppColors.textGrey,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildScheduleTypeChip(String label, String type) {
     final isSelected = _scheduleType == type;
-    return ChoiceChip(
-      label: Text(label),
+    return _choice(
+      label: label,
+
       selected: isSelected,
       onSelected: (selected) {
         if (!selected) return;
@@ -887,23 +931,6 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
           }
         });
       },
-      selectedColor: _selectedColor.withAlpha(40),
-      labelStyle: GoogleFonts.inter(
-        fontSize: 13.0,
-        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-        color: isSelected ? _selectedColor : AppColors.textGrey,
-      ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10.0),
-        side: BorderSide(
-          color: isSelected
-              ? _selectedColor
-              : AppColors.outlineVariant.withAlpha(150),
-          width: isSelected ? 1.5 : 1.0,
-        ),
-      ),
-      showCheckmark: false,
-      backgroundColor: Colors.transparent,
     );
   }
 
@@ -914,18 +941,17 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          spacing: 8.0,
-          runSpacing: 8.0,
+        _choiceRows(
+          columns: 2,
           children: [
-            _buildDurationModeChip('Rutin (Tanpa Batas)', false),
-            _buildDurationModeChip('Durasi Terbatas', true),
+            _buildDurationModeChip('Rutin (tanpa batas)', false),
+            _buildDurationModeChip('Durasi terbatas', true),
           ],
         ),
         if (_hasDuration) ...[
           const SizedBox(height: 16.0),
           _buildDatePickerField(
-            label: 'Tanggal Mulai',
+            label: 'Tanggal mulai',
             value: dateFmt.format(_startDate),
             onTap: () async {
               final picked = await showDatePicker(
@@ -946,7 +972,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
           ),
           const SizedBox(height: 12.0),
           _buildDatePickerField(
-            label: 'Tanggal Selesai',
+            label: 'Tanggal selesai',
             value: dateFmt.format(_endDate),
             onTap: () async {
               final picked = await showDatePicker(
@@ -965,14 +991,14 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
             },
           ),
           const SizedBox(height: 12.0),
-          _buildLabel('Pilihan Durasi Cepat'),
+          _buildLabel('Pilihan durasi cepat'),
           Wrap(
             spacing: 8.0,
             runSpacing: 8.0,
             children: _quickDurationDays.map((days) {
               final isSelected = totalDays == days;
               return ChoiceChip(
-                label: Text('$days Hari'),
+                label: Text('$days hari'),
                 selected: isSelected,
                 onSelected: (_) {
                   setState(() {
@@ -1013,33 +1039,16 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
     );
   }
 
-  ChoiceChip _buildDurationModeChip(String label, bool limited) {
+  Widget _buildDurationModeChip(String label, bool limited) {
     final isSelected = _hasDuration == limited;
-    return ChoiceChip(
-      label: Text(label),
+    return _choice(
+      label: label,
       selected: isSelected,
       onSelected: (selected) {
         if (selected) {
           setState(() => _hasDuration = limited);
         }
       },
-      selectedColor: _selectedColor.withAlpha(40),
-      labelStyle: GoogleFonts.inter(
-        fontSize: 13.0,
-        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-        color: isSelected ? _selectedColor : AppColors.textGrey,
-      ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10.0),
-        side: BorderSide(
-          color: isSelected
-              ? _selectedColor
-              : AppColors.outlineVariant.withAlpha(150),
-          width: isSelected ? 1.5 : 1.0,
-        ),
-      ),
-      showCheckmark: false,
-      backgroundColor: Colors.transparent,
     );
   }
 
@@ -1102,7 +1111,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Lacak Sisa Stok',
+                    'Lacak sisa stok',
                     style: GoogleFonts.inter(
                       fontSize: 14.0,
                       fontWeight: FontWeight.w600,
@@ -1137,7 +1146,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildLabel('Stok Saat Ini'),
+                    _buildLabel('Stok saat ini'),
                     TextFormField(
                       controller: _stockController,
                       keyboardType: TextInputType.number,
@@ -1163,7 +1172,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildLabel('Per Minum'),
+                    _buildLabel('Per minum'),
                     TextFormField(
                       controller: _stockPerDoseController,
                       keyboardType: TextInputType.number,
@@ -1187,7 +1196,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
             ],
           ),
           const SizedBox(height: 14.0),
-          _buildLabel('Ingatkan Saat Stok ≤'),
+          _buildLabel('Ingatkan saat stok ≤'),
           TextFormField(
             controller: _refillThresholdController,
             keyboardType: TextInputType.number,
@@ -1215,7 +1224,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
   Widget _buildSaveButton() {
     return SizedBox(
       width: double.infinity,
-      height: 54.0,
+      height: 52,
       child: ElevatedButton(
         onPressed: _isSaving ? null : _saveMedication,
         style: ElevatedButton.styleFrom(
@@ -1225,9 +1234,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
           disabledForegroundColor: Colors.white,
           elevation: 0,
           shadowColor: _selectedColor.withAlpha(80),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16.0),
-          ),
+          shape: actionShape,
         ),
         child: _isSaving
             ? const SizedBox(
@@ -1238,19 +1245,12 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
                   valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                 ),
               )
-            : Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.save_rounded, size: 20.0),
-                  const SizedBox(width: 8.0),
-                  Text(
-                    widget.isEditing ? 'Simpan Perubahan' : 'Simpan Obat',
-                    style: GoogleFonts.inter(
-                      fontSize: 16.0,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
+            : Text(
+                widget.isEditing ? 'Simpan perubahan' : 'Simpan obat',
+                style: GoogleFonts.inter(
+                  fontSize: 16.0,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
       ),
     );
@@ -1328,7 +1328,10 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
           ),
           style: GoogleFonts.inter(color: ink, fontSize: 14.0),
           items: items.map((String item) {
-            return DropdownMenuItem<String>(value: item, child: Text(item));
+            return DropdownMenuItem<String>(
+              value: item,
+              child: Text(medicineLabel(item)),
+            );
           }).toList(),
           onChanged: onChanged,
         ),

@@ -178,7 +178,7 @@ class _LoginPageState extends State<LoginPage> {
                         letterSpacing: -0.5,
                       ),
                     ),
-                    const SizedBox(height: 32.0),
+                    const SizedBox(height: 20),
 
                     // Kartu formulir login
                     Container(
@@ -300,7 +300,7 @@ class _LoginPageState extends State<LoginPage> {
 
                             // Kolom kata sandi
                             Text(
-                              'Kata Sandi',
+                              'Kata sandi',
                               style: GoogleFonts.inter(
                                 fontSize: 14.0,
                                 fontWeight: FontWeight.w600,
@@ -375,7 +375,6 @@ class _LoginPageState extends State<LoginPage> {
                                 return null;
                               },
                             ),
-                            const SizedBox(height: 8.0),
 
                             // Tautan lupa kata sandi
                             Align(
@@ -397,7 +396,7 @@ class _LoginPageState extends State<LoginPage> {
                                       MaterialTapTargetSize.shrinkWrap,
                                 ),
                                 child: Text(
-                                  'Lupa Kata Sandi?',
+                                  'Lupa kata sandi?',
                                   style: GoogleFonts.inter(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
@@ -406,7 +405,7 @@ class _LoginPageState extends State<LoginPage> {
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 24.0),
+                            const SizedBox(height: 8),
 
                             // Tombol aksi (Masuk, Google, & Daftar)
                             SizedBox(
@@ -454,10 +453,9 @@ class _LoginPageState extends State<LoginPage> {
                               isLoading: _isGoogleLoading,
                               onPressed: _isBusy ? null : _signInWithGoogle,
                             ),
-                            const SizedBox(height: 4.0),
 
                             // Tautan untuk pindah ke halaman daftar
-                            const SizedBox(height: 16.0),
+                            const SizedBox(height: 8),
                             Center(
                               child: Wrap(
                                 alignment: WrapAlignment.center,

@@ -12,7 +12,7 @@ class HelpCenterPage extends StatelessWidget {
       backgroundColor: sheet,
       appBar: AppBar(
         title: Text(
-          'Pusat Bantuan',
+          'Pusat bantuan',
           style: GoogleFonts.plusJakartaSans(
             fontWeight: FontWeight.bold,
             color: ink,
@@ -46,25 +46,28 @@ class HelpCenterPage extends StatelessWidget {
 
             _buildFaqTile(
               context,
-              question: 'Bagaimana menambah jadwal obat?',
+              question: 'Cara menambah obat',
               answer:
-                  'Anda dapat membuka tab "Obat" (ikon ketiga di bar navigasi bawah), lalu ketuk tombol "+ Tambah Obat" di sudut kanan bawah. Isi nama obat, dosis, frekuensi harian, hubungan dengan makanan, dan atur jam pengingat sebelum menyimpan.',
+                  '1. Buka tab Obat (ikon ketiga di bawah), lalu ketuk Tambah obat.\n\n'
+                  '2. Isi nama, dosis, frekuensi harian, dan hubungan dengan makanan.\n\n'
+                  '3. Atur jam pengingat, lalu ketuk Simpan obat.',
               icon: Icons.add_moderator_rounded,
             ),
             const SizedBox(height: 12.0),
 
             _buildFaqTile(
               context,
-              question: 'Mengapa pengingat tidak muncul?',
+              question: 'Pengingat tidak muncul',
               answer:
-                  'Pastikan Anda telah mengizinkan notifikasi untuk JagaDosis di pengaturan HP Anda. Pada perangkat Android tertentu (terutama Xiaomi, Oppo, Vivo, Realme), Anda juga harus mengizinkan fitur "Mulai Otomatis" (Auto-start) dan menonaktifkan "Optimasi Baterai" (Battery Optimization) agar sistem tidak menghentikan aplikasi secara paksa.',
+                  '1. Izinkan notifikasi JagaDosis di pengaturan ponsel.\n\n'
+                  '2. Pada Android tertentu, terutama Xiaomi, Oppo, Vivo, dan Realme, aktifkan Mulai Otomatis (Auto-start) dan matikan Optimasi Baterai (Battery Optimization) agar sistem tidak menghentikan aplikasi.',
               icon: Icons.notifications_off_outlined,
             ),
             const SizedBox(height: 12.0),
 
             _buildFaqTile(
               context,
-              question: 'Apakah data medis saya aman?',
+              question: 'Keamanan data medis',
               answer:
                   'Sangat aman. JagaDosis dirancang offline-first, artinya seluruh informasi profil, jadwal obat, riwayat konsumsi, dan kontak darurat Anda disimpan secara lokal di dalam penyimpanan terenkripsi HP Anda sendiri tanpa diunggah ke server mana pun.',
               icon: Icons.security_rounded,
@@ -73,32 +76,24 @@ class HelpCenterPage extends StatelessWidget {
 
             _buildFaqTile(
               context,
-              question: 'Bagaimana melihat kepatuhan saya?',
+              question: 'Cara melihat kepatuhan',
               answer:
-                  'Di halaman "Beranda", Anda dapat melihat persentase kepatuhan harian secara langsung dalam bentuk diagram lingkaran. Untuk analisis yang lebih mendalam, buka tab "Riwayat" untuk melihat catatan lengkap konsumsi obat Anda secara mingguan, bulanan, maupun tahunan.',
+                  'Beranda menampilkan persentase kepatuhan harian dalam diagram lingkaran.\n\n'
+                  'Buka tab Riwayat untuk melihat catatan konsumsi obat per minggu, bulan, atau tahun.',
               icon: Icons.analytics_outlined,
             ),
             const SizedBox(height: 12.0),
 
             _buildFaqTile(
               context,
-              question: 'Bagaimana memakai Kontak Darurat?',
+              question: 'Kontak darurat',
               answer:
-                  'Buka menu "Kontak Darurat" di profil Anda, lalu tambahkan kontak penting seperti keluarga dekat atau nomor klinik/dokter Anda. Kontak tersebut dapat dihubungi secara instan dengan menekan tombol telepon pada kartu kontak tersebut saat situasi mendesak.',
+                  '1. Buka Profil, lalu pilih Kontak darurat.\n\n'
+                  '2. Tambahkan nomor keluarga, klinik, atau dokter.\n\n'
+                  '3. Saat darurat, ketuk ikon telepon di samping nomor untuk menghubungi kontak.',
               icon: Icons.contact_emergency_outlined,
             ),
-            const SizedBox(height: 32.0),
 
-            // Versi aplikasi di bagian bawah
-            Center(
-              child: Text(
-                'JagaDosis v1.0.0 • Offline-First Medication Companion',
-                style: GoogleFonts.inter(
-                  fontSize: 13,
-                  color: AppColors.textGrey.withAlpha(150),
-                ),
-              ),
-            ),
             const SizedBox(height: 24.0),
           ],
         ),
@@ -120,7 +115,7 @@ class HelpCenterPage extends StatelessWidget {
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
-          tilePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          tilePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           minTileHeight: 56,
           leading: Icon(icon, color: AppColors.medicalBlue, size: 20),
 

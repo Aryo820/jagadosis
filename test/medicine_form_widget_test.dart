@@ -32,7 +32,7 @@ void main() {
       await t.tap(find.text('Kapsul').last);
       await t.pumpAndSettle();
       expect(find.text('3'), findsOneWidget);
-      final action = find.text('Ubah Waktu');
+      final action = find.text('Ubah waktu');
       await t.ensureVisible(action);
       final timeRect = t.getRect(find.textContaining('8:00'));
       expect(timeRect.overlaps(t.getRect(action)), isFalse);
@@ -47,39 +47,39 @@ void main() {
       await tester.pumpAndSettle();
 
       // Pola jadwal
-      expect(find.text('Pola Jadwal'), findsOneWidget);
-      expect(find.text('Setiap Hari'), findsOneWidget);
-      expect(find.text('Hari Tertentu'), findsOneWidget);
-      expect(find.text('Tiap X Hari'), findsOneWidget);
+      expect(find.text('Pola jadwal'), findsOneWidget);
+      expect(find.text('Setiap hari'), findsOneWidget);
+      expect(find.text('Hari tertentu'), findsOneWidget);
+      expect(find.text('Tiap X hari'), findsOneWidget);
 
       // Pilih Hari Tertentu → chip hari muncul
-      await tester.ensureVisible(find.text('Hari Tertentu'));
-      await tester.tap(find.text('Hari Tertentu'));
+      await tester.ensureVisible(find.text('Hari tertentu'));
+      await tester.tap(find.text('Hari tertentu'));
       await tester.pumpAndSettle();
       expect(find.text('Sen'), findsOneWidget);
       expect(find.text('Kam'), findsOneWidget);
 
       // Pilih Tiap X Hari → input interval muncul
-      await tester.ensureVisible(find.text('Tiap X Hari'));
-      await tester.tap(find.text('Tiap X Hari'));
+      await tester.ensureVisible(find.text('Tiap X hari'));
+      await tester.tap(find.text('Tiap X hari'));
       await tester.pumpAndSettle();
       expect(find.text('Ulangi setiap (hari)'), findsOneWidget);
 
       // Durasi Pengobatan → pilih Durasi Terbatas
-      await tester.ensureVisible(find.text('Durasi Terbatas'));
-      await tester.tap(find.text('Durasi Terbatas'));
+      await tester.ensureVisible(find.text('Durasi terbatas'));
+      await tester.tap(find.text('Durasi terbatas'));
       await tester.pumpAndSettle();
-      expect(find.text('Tanggal Mulai'), findsOneWidget);
-      expect(find.text('Tanggal Selesai'), findsOneWidget);
-      expect(find.text('7 Hari'), findsOneWidget);
+      expect(find.text('Tanggal mulai'), findsOneWidget);
+      expect(find.text('Tanggal selesai'), findsOneWidget);
+      expect(find.text('7 hari'), findsOneWidget);
 
       // Stok Obat → aktifkan pelacakan stok
-      await tester.ensureVisible(find.text('Lacak Sisa Stok'));
+      await tester.ensureVisible(find.text('Lacak sisa stok'));
       await tester.tap(find.byType(Switch));
       await tester.pumpAndSettle();
-      expect(find.text('Stok Saat Ini'), findsOneWidget);
-      expect(find.text('Per Minum'), findsOneWidget);
-      expect(find.text('Ingatkan Saat Stok ≤'), findsOneWidget);
+      expect(find.text('Stok saat ini'), findsOneWidget);
+      expect(find.text('Per minum'), findsOneWidget);
+      expect(find.text('Ingatkan saat stok ≤'), findsOneWidget);
     },
   );
 
@@ -111,12 +111,12 @@ void main() {
       expect(find.text('Kam'), findsOneWidget);
 
       // Durasi terbatas aktif → total 7 hari tampil
-      await tester.ensureVisible(find.text('Tanggal Selesai'));
-      expect(find.text('Tanggal Mulai'), findsOneWidget);
+      await tester.ensureVisible(find.text('Tanggal selesai'));
+      expect(find.text('Tanggal mulai'), findsOneWidget);
       expect(find.text('Total 7 hari pengobatan'), findsOneWidget);
 
       // Pelacakan stok aktif → angka stok terisi
-      await tester.ensureVisible(find.text('Stok Saat Ini'));
+      await tester.ensureVisible(find.text('Stok saat ini'));
       expect(find.text('14'), findsOneWidget);
       expect(find.text('2'), findsOneWidget);
       expect(find.text('4'), findsOneWidget);
