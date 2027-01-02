@@ -58,30 +58,25 @@ void main() {
       expect(find.text('Masuk dengan Google'), findsOneWidget);
     });
 
-    testWidgets(
-      'RegisterPage menampilkan tombol Daftar dengan Google yang mengikuti checkbox persetujuan',
-      (tester) async {
-        await tester.pumpWidget(const MaterialApp(home: RegisterPage()));
-        await tester.pumpAndSettle();
+    testWidgets('Pendaftaran email dan Google langsung aktif tanpa centang', (
+      tester,
+    ) async {
+      await tester.pumpWidget(const MaterialApp(home: RegisterPage()));
+      await tester.pumpAndSettle();
 
-        final googleText = find.text('Daftar dengan Google');
-        expect(googleText, findsOneWidget);
+      final googleText = find.text('Daftar dengan Google');
+      expect(googleText, findsOneWidget);
 
-        final buttonFinder = find.ancestor(
-          of: googleText,
-          matching: find.byType(OutlinedButton),
-        );
-        expect(tester.widget<OutlinedButton>(buttonFinder).onPressed, isNull);
-
-        await tester.ensureVisible(find.byType(Checkbox));
-        await tester.tap(find.byType(Checkbox));
-        await tester.pumpAndSettle();
-
-        expect(
-          tester.widget<OutlinedButton>(buttonFinder).onPressed,
-          isNotNull,
-        );
-      },
-    );
+      final buttonFinder = find.ancestor(
+        of: googleText,
+        matching: find.byType(OutlinedButton),
+      );
+      expect(find.byType(Checkbox), findsNothing);
+      expect(find.text('Syarat & Ketentuan'), findsOneWidget);
+      expect(find.text('Kebijakan Privasi'), findsOneWidget);
+      final emailButton = find.widgetWithText(ElevatedButton, 'Daftar');
+      expect(tester.widget<ElevatedButton>(emailButton).enabled, isTrue);
+      expect(tester.widget<OutlinedButton>(buttonFinder).onPressed, isNotNull);
+    });
   });
 }

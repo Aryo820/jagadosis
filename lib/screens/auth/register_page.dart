@@ -35,7 +35,6 @@ class _RegisterPageState extends State<RegisterPage> {
   bool _obscurePassword = true;
   bool _isLoading = false;
   bool _isGoogleLoading = false;
-  bool _agreedToPolicy = false;
 
   bool get _isBusy => _isLoading || _isGoogleLoading;
 
@@ -86,7 +85,7 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   Future<void> _registerWithGoogle() async {
-    if (_isBusy || !_agreedToPolicy) return;
+    if (_isBusy) return;
     setState(() => _isGoogleLoading = true);
     try {
       final result = await _authService.signInWithGoogle();
@@ -162,6 +161,8 @@ class _RegisterPageState extends State<RegisterPage> {
 
   @override
   Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final compact = media.size.height - media.viewPadding.vertical < 720;
     return Scaffold(
       backgroundColor: sheet,
       body: Stack(
@@ -186,32 +187,33 @@ class _RegisterPageState extends State<RegisterPage> {
           SafeArea(
             child: Center(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(
+                physics: const ClampingScrollPhysics(),
+                padding: EdgeInsets.symmetric(
                   horizontal: 16.0,
-                  vertical: 16.0,
+                  vertical: compact ? 4 : 12,
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    // Area merek / logo
-                    const SizedBox(height: 12.0),
-                    Text(
-                      'JagaDosis',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 32,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.medicalBlue,
-                        letterSpacing: -0.5,
+                    if (!compact) ...[
+                      Text(
+                        'JagaDosis',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 32,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.medicalBlue,
+                          letterSpacing: -0.5,
+                        ),
                       ),
-                    ),
 
-                    const SizedBox(height: 24.0),
+                      const SizedBox(height: 16),
+                    ],
                     // Kartu formulir registrasi
                     Container(
                       width: double.infinity,
                       decoration: authSurface,
 
-                      padding: const EdgeInsets.all(16.0),
+                      padding: EdgeInsets.all(compact ? 12 : 16),
                       child: Form(
                         key: _formKey,
                         child: Column(
@@ -228,18 +230,9 @@ class _RegisterPageState extends State<RegisterPage> {
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 24.0),
+                            const SizedBox(height: 16),
 
                             // Kolom nama lengkap
-                            Text(
-                              'Nama lengkap',
-                              style: GoogleFonts.inter(
-                                fontSize: 14.0,
-                                fontWeight: FontWeight.w600,
-                                color: ink,
-                              ),
-                            ),
-                            const SizedBox(height: 8.0),
                             TextFormField(
                               controller: _nameController,
                               keyboardType: TextInputType.name,
@@ -248,6 +241,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                 color: ink,
                               ),
                               decoration: InputDecoration(
+                                labelText: 'Nama lengkap',
                                 hintText: 'Masukkan nama lengkap',
                                 hintStyle: GoogleFonts.inter(
                                   fontSize: 14.0,
@@ -293,15 +287,6 @@ class _RegisterPageState extends State<RegisterPage> {
                             const SizedBox(height: 16.0),
 
                             // Kolom email
-                            Text(
-                              'Email',
-                              style: GoogleFonts.inter(
-                                fontSize: 14.0,
-                                fontWeight: FontWeight.w600,
-                                color: ink,
-                              ),
-                            ),
-                            const SizedBox(height: 8.0),
                             TextFormField(
                               controller: _emailController,
                               keyboardType: TextInputType.emailAddress,
@@ -310,6 +295,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                 color: ink,
                               ),
                               decoration: InputDecoration(
+                                labelText: 'Email',
                                 hintText: 'contoh@email.com',
                                 hintStyle: GoogleFonts.inter(
                                   fontSize: 14.0,
@@ -360,15 +346,6 @@ class _RegisterPageState extends State<RegisterPage> {
                             const SizedBox(height: 16.0),
 
                             // Kolom kata sandi
-                            Text(
-                              'Kata sandi',
-                              style: GoogleFonts.inter(
-                                fontSize: 14.0,
-                                fontWeight: FontWeight.w600,
-                                color: ink,
-                              ),
-                            ),
-                            const SizedBox(height: 8.0),
                             TextFormField(
                               controller: _passwordController,
                               obscureText: _obscurePassword,
@@ -377,6 +354,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                 color: ink,
                               ),
                               decoration: InputDecoration(
+                                labelText: 'Kata sandi',
                                 hintText: 'Minimal 8 karakter',
                                 hintStyle: GoogleFonts.inter(
                                   fontSize: 14.0,
@@ -447,42 +425,22 @@ class _RegisterPageState extends State<RegisterPage> {
                               ),
                               child: Column(
                                 children: [
-                                  Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.center,
-                                    children: [
-                                      SizedBox(
-                                        width: 44,
-                                        height: 44,
-                                        child: Checkbox(
-                                          value: _agreedToPolicy,
-                                          onChanged: (value) {
-                                            setState(() {
-                                              _agreedToPolicy = value ?? false;
-                                            });
-                                          },
-                                          activeColor: AppColors.medicalBlue,
-                                          materialTapTargetSize:
-                                              MaterialTapTargetSize.shrinkWrap,
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              6.0,
-                                            ),
-                                          ),
-                                        ),
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      12,
+                                      10,
+                                      12,
+                                      0,
+                                    ),
+                                    child: Text(
+                                      'Dengan mendaftar, kamu menyetujui:',
+                                      textAlign: TextAlign.center,
+                                      style: GoogleFonts.inter(
+                                        fontSize: 14,
+                                        color: AppColors.textGrey,
+                                        height: 1.4,
                                       ),
-
-                                      Expanded(
-                                        child: Text(
-                                          'Saya sudah membaca dan menyetujui:',
-                                          style: GoogleFonts.inter(
-                                            fontSize: 14,
-                                            color: AppColors.textGrey,
-                                            height: 1.4,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
+                                    ),
                                   ),
 
                                   Padding(
@@ -558,9 +516,7 @@ class _RegisterPageState extends State<RegisterPage> {
                               width: double.infinity,
                               height: 52.0,
                               child: ElevatedButton(
-                                onPressed: (_isBusy || !_agreedToPolicy)
-                                    ? null
-                                    : register,
+                                onPressed: _isBusy ? null : register,
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: AppColors.medicalBlue,
                                   disabledBackgroundColor: const Color(
@@ -610,17 +566,15 @@ class _RegisterPageState extends State<RegisterPage> {
                                       ),
                               ),
                             ),
-                            const SizedBox(height: 16.0),
+                            const SizedBox(height: 8),
                             const AuthOrDivider(),
-                            const SizedBox(height: 16.0),
+                            const SizedBox(height: 8),
                             GoogleSignInButton(
                               label: 'Daftar dengan Google',
                               isLoading: _isGoogleLoading,
-                              onPressed: (_isBusy || !_agreedToPolicy)
-                                  ? null
-                                  : _registerWithGoogle,
+                              onPressed: _isBusy ? null : _registerWithGoogle,
                             ),
-                            const SizedBox(height: 16.0),
+                            const SizedBox(height: 4),
 
                             // Tautan untuk pindah ke halaman login
                             Center(
@@ -662,7 +616,6 @@ class _RegisterPageState extends State<RegisterPage> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 24.0),
                   ],
                 ),
               ),

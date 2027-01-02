@@ -574,6 +574,11 @@ void main() {
           );
         }
         if (entry.key == 'Daftar') {
+          t.view.physicalSize = Size(width, width <= 360 ? 640 : 760);
+          await t.pumpAndSettle();
+          final page = t.state<ScrollableState>(find.byType(Scrollable).first);
+          expect(page.position.maxScrollExtent, 0);
+          expect(find.text('Masuk').hitTestable(), findsOneWidget);
           for (final label in ['Syarat & Ketentuan', 'Kebijakan Privasi']) {
             expect(
               t.widget<Text>(find.text(label)).style!.fontSize,
@@ -596,11 +601,16 @@ void main() {
             of: find.text('Daftar'),
             matching: find.byType(ElevatedButton),
           );
-          expect(t.widget<ElevatedButton>(submit).onPressed, isNull);
-          await t.ensureVisible(find.byType(Checkbox));
-          await t.tap(find.byType(Checkbox));
-          await t.pumpAndSettle();
+          expect(find.textContaining('Dengan mendaftar'), findsOneWidget);
           expect(t.widget<ElevatedButton>(submit).onPressed, isNotNull);
+          final password = find.byType(TextFormField).last;
+          await t.tap(password);
+          t.view.viewInsets = const FakeViewPadding(bottom: 320);
+          await t.pumpAndSettle();
+          expect(password.hitTestable(), findsOneWidget);
+          await t.ensureVisible(submit);
+          await t.pumpAndSettle();
+          expect(submit.hitTestable(), findsOneWidget);
         }
         if (entry.key == 'Bantuan') {
           await t.tap(find.byType(ExpansionTile).first);

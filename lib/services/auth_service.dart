@@ -41,9 +41,7 @@ class AuthService {
   /// status login tanpa memegang objek [User] (misalnya penghapusan akun).
   bool get isSignedIn => _auth.currentUser != null;
 
-  /// Mendaftarkan akun baru, menyimpan [name] sebagai nama tampilan, dan
-  /// mengirim email verifikasi ke [email] sebagai langkah opsional (tidak
-  /// diwajibkan untuk memakai aplikasi).
+  /// Mendaftarkan akun baru dan menyimpan [name] sebagai nama tampilan.
   /// Melempar [FirebaseAuthException] jika gagal (misal email sudah dipakai).
   Future<User> register({
     required String name,
@@ -56,9 +54,6 @@ class AuthService {
     );
     final user = credential.user!;
     await user.updateDisplayName(name);
-    // Kirim email verifikasi selagi akun baru masih dalam keadaan login
-    // (sendEmailVerification membutuhkan pengguna yang sudah terautentikasi).
-    await user.sendEmailVerification();
     await user.reload();
     return _auth.currentUser ?? user;
   }

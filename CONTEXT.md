@@ -1,7 +1,7 @@
 # CONTEXT — JagaDosis
 
 > Ringkasan project buat dibaca cepat sebelum ngoding. Sumber: `PRD_JagaDosis.md`, `pubspec.yaml`, `firestore.rules`, dan kode di `lib/`.
-> Terakhir diperbarui: 26 Des 2026.
+> Terakhir diperbarui: 2 Jan 2027.
 >
 > **Aturan untuk agent:** setiap selesai mengerjakan sesuatu, update file ini. Perbaiki bagian yang berubah (status fitur, temuan, arsitektur), lalu tambahkan satu baris di bagian **Log perubahan** paling bawah.
 
@@ -111,7 +111,7 @@ users/{uid}/history/{id}       id, medicineName, takenAt(ISO string), status('ta
 ### Security rules (`firestore.rules`)
 
 - Semua akses hanya untuk pemilik data (`request.auth.uid == uid`), baik baca maupun tulis.
-- Email verifikasi tidak diwajibkan: link verifikasi tetap dikirim saat daftar, tetapi pengguna yang sudah login bisa langsung memakai semua fitur tanpa banner/dialog verifikasi.
+- Pendaftaran tidak mengirim email verifikasi. Setelah login, pengguna bisa langsung memakai aplikasi tanpa banner atau dialog verifikasi email.
 
 ### Alur utama
 
@@ -149,7 +149,7 @@ sequenceDiagram
 
 | Modul | Fitur |
 |---|---|
-| Auth | Register (+consent), login (email/sandi & Google Sign-In), lupa password, logout (bersihkan PII + cancel alarm + Google sign-out), hapus akun permanen (ketik `HAPUS` + kata sandi untuk akun email, pemilih akun untuk akun Google; reauth wajib sebelum data dihapus), AuthGate (link verifikasi email tetap dikirim saat daftar, tidak diwajibkan) |
+| Auth | Register (+consent, tanpa verifikasi email), login (email/sandi & Google Sign-In), lupa password, logout (bersihkan PII + cancel alarm + Google sign-out), hapus akun permanen (ketik `HAPUS` + kata sandi untuk akun email, pemilih akun untuk akun Google; reauth wajib sebelum data dihapus), AuthGate |
 | Home | Sapaan dan tanggal, kepatuhan harian (progress circle, hanya obat aktif hari ini), strip streak, banner stok menipis/habis, jadwal terdekat + "Sudah Minum" (potong stok otomatis), deteksi missed & rollover hormati jadwal fleksibel/durasi, pull-to-refresh |
 | Meds | Daftar (aktif + selesai), tambah/edit (multi-jadwal, jadwal fleksibel, durasi, pelacakan stok, sediaan, relasi makan), isi ulang stok, lencana meta, hapus |
 | Alarm | Layar penuh (PopScope), snooze 5–60 menit, auto-missed 1 menit, pra-pengingat 30/15 menit (hormati jadwal fleksibel & durasi), potong stok otomatis + notif stok menipis/habis, reschedule otomatis, nada kustom |
@@ -176,7 +176,7 @@ sequenceDiagram
 - `enableNotification` disimpan sebagai int 0/1 (warisan SQLite), bukan bool.
 - **Google Form hapus akun masih meminta login Google** (banner "Sign in to Google to save your progress"), jadi pengguna tanpa akun Google tidak bisa mengajukan lewat web. Matikan "Batasi 1 respons" dan "Kumpulkan alamat email" di Setelan → Respons.
 - **Teks legal vs Data safety:** kebijakan privasi menyebut kontak darurat ikut dikumpulkan (padahal lokal di SharedPreferences), sedangkan pusat bantuan bilang data tidak diunggah ke server (padahal tersimpan di Firestore). Selaraskan sebelum deklarasi Keamanan data dikirim.
-- **Peringatan Built-in Kotlin:** Flutter 3.50.1 memperingatkan `alarm`, `firebase_auth`, `firebase_core`, dan `firebase_crashlytics` masih memakai Kotlin Gradle Plugin. Flutter versi berikutnya akan menolak build sampai plugin/konfigurasi dimigrasi.
+- **Built-in Kotlin aktif** (AGP 9.3.1, `android.newDsl=false`). Flutter 3.50.4 masih mendeteksi deklarasi KGP bersyarat lewat regex di `alarm`, `firebase_auth`, `firebase_core`, dan `firebase_crashlytics`. Pemeriksaan Gradle setelah evaluasi memastikan KGP tidak aktif di keempat plugin maupun `app`.
 
 ## Tinjauan visual
 
@@ -234,3 +234,7 @@ firebase deploy --only firestore:rules   # deploy rules
 | 2027-01-01 | Putaran 3: kalender dan target Riwayat, aturan pakai, keadaan kosong, profil, autentikasi dan bantuan di `lib/screens`. 102 tes lulus, analisis bersih, 19 PNG sintetis lokal. |
 | 2027-01-01 | Putaran 4: perjelas pencapaian, rentang minggu, kalender, formulir dan tampilan kosong di `lib/screens`. Regresi 0/1/5 target dan minggu lintas tahun di `test/visual_review_test.dart`. 105 tes lulus, 19 PNG lokal. |
 | 2027-01-02 | Putaran 5: ringkas Pencapaian nol, perjelas rincian Riwayat, stok dan formulir di `lib/screens`. Uji status campuran, kontras dan posisi Dosis/Satuan di `test/visual_review_test.dart`. 106 tes lulus, 19 PNG lokal. |
+| 2027-01-02 | Migrasi Built-in Kotlin di `android/gradle.properties`, `android/settings.gradle.kts`, `android/app/build.gradle.kts`. APK debug dan AAB release berhasil, analisis bersih, 106 tes lulus. |
+| 2027-01-02 | Daftar email dan Google tanpa centang. Pemberitahuan dan tautan kebijakan tetap tampil, persetujuan dicatat saat akun dibuat (`register_page.dart`, `google_auth_test.dart`, `visual_review_test.dart`). |
+| 2027-01-02 | Form daftar satu layar dengan label di dalam kolom. Tinggi efektif di bawah 720 dp memakai tata letak ringkas tanpa logo. Halaman bisa digeser jika konten melebihi ruang, misalnya saat keyboard terbuka (`register_page.dart`, `visual_review_test.dart`). |
+| 2027-01-02 | Hentikan pengiriman email verifikasi saat pendaftaran di `lib/services/auth_service.dart`. Verifikasi ulang untuk hapus akun tetap wajib. |
